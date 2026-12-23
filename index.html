@@ -320,7 +320,7 @@ function update(dt){
  for(const c of coins)if(c.v&&!c.chk&&c.y>ship.y+30&&c.y-ship.y<800){c.chk=true;c.ok=reachable(c);if(!c.ok)c.got=true} // alleen haalbare 3-munten blijven (en krijgen een pijltje)
  if(key)stick=Math.max(-1,Math.min(1,stick+key*dt*1.8));
  helm+=(stick-helm)*Math.min(1,dt*3.2);
- const want=helm*(inverted?-1:1)*1.3;
+ const want=helm*(inverted?-1:1)*(85*Math.PI/180);
  ship.h+=(want-ship.h)*Math.min(1,dt*1.8);
  if(back>0&&trail.length){Object.assign(ship,trail.pop());back--}else back=0;
  const v=back?0:SPEEDS[sails-1]*dt,mx=Math.sin(ship.h)*v,my=Math.cos(ship.h)*v;
@@ -683,7 +683,7 @@ tap($('cl'),closeWerf);
 addEventListener('keydown',e=>{if(e.key==='Escape')closeWerf()});
 shop();
 
-const VERSION='2026-12-23.2';
+const VERSION='2026-12-23.3';
 (function(){
  const um=$('updm'),ub=$('upd');um.textContent='Versie '+VERSION;
  if('serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
