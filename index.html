@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#006aa7"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><title>Vasa – aan de kolderstok</title>
+<meta name="claude:search" content="Een zeilspel waarin je van bovenaf een schip met een kolderstok langs een brede veeg stuurt, munten verzamelt en ondieptes ontwijkt. Versleep de stok of gebruik de pijltjestoetsen voordat de zandloper leeg is. Ook: Vasa stuurspel, whipstaff game.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;background:#2b2f33;font-family:system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100vw;height:100vh;height:100dvh}
+#mn{position:fixed;border:0;border-radius:10px;background:#eef3f6e6;color:#0b3d66;font:700 15px system-ui;padding:10px 12px}
+#sn{position:fixed;right:8px;top:calc(52px + env(safe-area-inset-top));border:0;border-radius:10px;background:#eef3f6e6;color:#0b3d66;font:700 15px system-ui;padding:10px 12px}
+#mn{right:8px;top:calc(8px + env(safe-area-inset-top))}
+#see{position:fixed;left:8px;top:calc(52px + env(safe-area-inset-top));border:0;border-radius:10px;background:#eef3f6e6;color:#0b3d66;font:700 13px system-ui;padding:10px 12px}
+#pop{position:fixed;inset:0;display:none;background:#9fd4f5;z-index:5}
+#pop.on{display:block}
+#pop canvas{width:100%;height:100%;touch-action:none;cursor:grab}
+#see.can{background:#ffc927}
+#see,#mn,#sn{z-index:4} /* boven het startmenu, onder het werfvenster */
+#bar{position:absolute;left:10px;right:64px;bottom:calc(10px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:stretch}
+#bar button{position:static!important;width:auto!important;height:auto!important;padding:11px;font-size:15px!important}
+#up.can{background:#ffc927!important}
+#pu{text-align:center;font:700 15px system-ui;color:#fff;text-shadow:0 1px 3px #000}
+#col{display:none;justify-content:center;gap:6px}
+#bar #col button{width:40px!important;height:40px!important;padding:0;border:3px solid #fff;border-radius:50%}
+#bar #col button.on{box-shadow:0 0 0 3px #0b3d66}
+#msg{text-align:center;font:600 14px system-ui;color:#fff;text-shadow:0 1px 3px #000;pointer-events:none}
+#pop button{position:absolute;border:0;border-radius:10px;width:44px;height:44px;background:#fffd;color:#0b3d66;font:700 22px system-ui}
+#bw{position:fixed;inset:0;z-index:8;background:#17212b}
+#bw.h{display:none}
+#bw iframe{width:100%;height:100%;border:0;display:block}
+#cl{right:10px;top:calc(10px + env(safe-area-inset-top))}
+#zm{position:absolute;right:10px;bottom:calc(10px + env(safe-area-inset-bottom))}
+#zm button{position:static!important;display:block;margin-top:8px}
+#o{z-index:3;position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#0008;padding:16px}
+#o.h{display:none}
+#o{padding-top:calc(96px + env(safe-area-inset-top));padding-bottom:10px;box-sizing:border-box}
+#o>*{max-height:100%;overflow:auto}
+.c{box-shadow:0 8px 30px #0006;background:#eef8ff;color:#0b3d66;border-radius:14px;padding:20px;max-width:340px;width:100%;text-align:center}
+.c h1{font-size:22px;margin-bottom:10px}
+.s{display:flex;gap:10px;text-align:left;margin:8px 0;align-items:flex-start;line-height:1.35}
+.c button{font:600 17px system-ui;border:0;border-radius:10px;padding:12px;width:100%;margin-top:10px;background:#0b6fb8;color:#fff}
+.c #kid{background:#e07000}
+.c #hard{background:#8e1f17}
+#sl{position:fixed;right:8px;bottom:calc(12px + env(safe-area-inset-bottom));display:flex;flex-direction:column-reverse;gap:8px}
+#sl button{width:68px;height:74px;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;opacity:.6}
+#sl button.on{opacity:1}
+#sl button:focus-visible{outline:2px solid #006aa7;border-radius:8px}
+#sl svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 3px #0006)}
+.c button.alt{background:#d5e9f7;color:#0b3d66;font-size:14px}
+</style>
+</head>
+<body>
+<canvas id="cv" aria-label="Spel: stuur de Vasa met de kolderstok"></canvas>
+<div id="sl" aria-label="Aantal zeilen"><button aria-label="1 zeil"><svg viewBox="-9 -12 82 90"><g transform="translate(-22 20)"><g transform="translate(22 -20)"></g><g transform="translate(11 -10)"><path d="M10 26Q5 45 7 60Q32 50 57 60Q59 45 54 26Z" fill="#e8dcbc" stroke="#8a7650" stroke-width="2" stroke-linejoin="round"/><path d="M17 28Q14.3 42 16.1 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M24 28Q22.56 42 23.52 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M40 28Q41.44 42 40.48 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M47 28Q49.7 42 47.9 55" stroke="#8a7650" stroke-width="1" fill="none"/></g><g transform="translate(0 0)"></g><text x="43" y="40" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="22" fill="#006aa7">1</text></g></svg></button><button aria-label="2 zeilen"><svg viewBox="-9 -12 82 90"><g transform="translate(-11 10)"><g transform="translate(22 -20)"></g><g transform="translate(11 -10)"><path d="M10 26Q5 45 7 60Q32 50 57 60Q59 45 54 26Z" fill="#e8dcbc" stroke="#8a7650" stroke-width="2" stroke-linejoin="round"/><path d="M17 28Q14.3 42 16.1 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M24 28Q22.56 42 23.52 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M40 28Q41.44 42 40.48 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M47 28Q49.7 42 47.9 55" stroke="#8a7650" stroke-width="1" fill="none"/></g><g transform="translate(0 0)"><path d="M10 26Q5 45 7 60Q32 50 57 60Q59 45 54 26Z" fill="#fffaf0" stroke="#8a7650" stroke-width="2" stroke-linejoin="round"/><path d="M17 28Q14.3 42 16.1 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M24 28Q22.56 42 23.52 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M40 28Q41.44 42 40.48 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M47 28Q49.7 42 47.9 55" stroke="#8a7650" stroke-width="1" fill="none"/></g><text x="32" y="50" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="22" fill="#006aa7">2</text></g></svg></button><button aria-label="3 zeilen"><svg viewBox="-9 -12 82 90"><g transform="translate(-11 10)"><g transform="translate(22 -20)"><path d="M10 26Q5 45 7 60Q32 50 57 60Q59 45 54 26Z" fill="#d3c296" stroke="#8a7650" stroke-width="2" stroke-linejoin="round"/><path d="M17 28Q14.3 42 16.1 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M24 28Q22.56 42 23.52 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M40 28Q41.44 42 40.48 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M47 28Q49.7 42 47.9 55" stroke="#8a7650" stroke-width="1" fill="none"/></g><g transform="translate(11 -10)"><path d="M10 26Q5 45 7 60Q32 50 57 60Q59 45 54 26Z" fill="#e8dcbc" stroke="#8a7650" stroke-width="2" stroke-linejoin="round"/><path d="M17 28Q14.3 42 16.1 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M24 28Q22.56 42 23.52 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M40 28Q41.44 42 40.48 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M47 28Q49.7 42 47.9 55" stroke="#8a7650" stroke-width="1" fill="none"/></g><g transform="translate(0 0)"><path d="M10 26Q5 45 7 60Q32 50 57 60Q59 45 54 26Z" fill="#fffaf0" stroke="#8a7650" stroke-width="2" stroke-linejoin="round"/><path d="M17 28Q14.3 42 16.1 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M24 28Q22.56 42 23.52 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M40 28Q41.44 42 40.48 55" stroke="#8a7650" stroke-width="1" fill="none"/><path d="M47 28Q49.7 42 47.9 55" stroke="#8a7650" stroke-width="1" fill="none"/></g><text x="32" y="50" text-anchor="middle" font-family="Georgia,serif" font-weight="700" font-size="22" fill="#006aa7">3</text></g></svg></button></div>
+<button id="mn" aria-label="Menu">☰</button>
+<button id="sn" aria-label="Geluid aan of uit">🔊</button>
+<button id="see"></button>
+<div id="bw" class="h"></div>
+<div id="pop" role="dialog" aria-label="Vasa in 3D"><canvas id="gl"></canvas><div id="bar"><div id="msg"></div><div id="pu"></div><div id="col" aria-label="Kleur van je schip"><button data-c="#006aa7" aria-label="Zweeds blauw" style="background:#006aa7!important"></button><button data-c="#f2bd00" aria-label="Geel" style="background:#f2bd00!important"></button><button data-c="#c62828" aria-label="Rood" style="background:#c62828!important"></button><button data-c="#2e7d32" aria-label="Groen" style="background:#2e7d32!important"></button><button data-c="#7b3fa0" aria-label="Paars" style="background:#7b3fa0!important"></button><button data-c="#ef6c00" aria-label="Oranje" style="background:#ef6c00!important"></button></div><button id="up"></button><button id="pv"></button><button id="bn"></button></div><button id="cl" aria-label="Werf sluiten">✕ Werf</button><div id="zm"><button id="zi" aria-label="Inzoomen">+</button><button id="zo" aria-label="Uitzoomen">−</button></div></div>
+<div id="o"><div class="c">
+<h1 id="t">Vasa – aan de kolderstok</h1>
+<div id="b"></div>
+<button id="re" class="alt" style="display:none;background:#2e9e4f;color:#fff;font-size:17px">▶ Verder spelen</button>
+<button id="hard">Moeilijk</button>
+<button id="go">Normaal</button>
+<button id="kid">Makkelijk</button>
+<button id="inv" class="alt"></button>
+<button id="upd" class="alt">Controleer op updates</button>
+<div id="updm" style="font-size:13px;text-align:center;color:#0b3d66;min-height:1.2em"></div>
+</div></div>
+<script>
+const cv=document.getElementById('cv'),g=cv.getContext('2d'),$=id=>document.getElementById(id);
+const ball='<svg width="10" height="10" viewBox="0 0 22 22" style="flex:none;margin-top:.42em" aria-hidden="true"><defs><radialGradient id="kk" cx=".34" cy=".3" r=".75"><stop offset="0" stop-color="#a9b0b8"/><stop offset=".35" stop-color="#4a5058"/><stop offset="1" stop-color="#101214"/></radialGradient></defs><circle cx="11" cy="11" r="10" fill="url(#kk)"/></svg>';
+const step=t=>`<div class="s">${ball}<span>${t}</span></div>`;
+const SPEEDS=[55,85,120],COST=[5,10,15,20,30],NAMES=['Rood bovenschip','Kanonnen','Gouden leeuw','Vlaggen','Vasa-oorlogsschip'];
+let inverted=false,sails=2,kids=false,hard=false,state='menu',stick=0,helm=0,key=0,drag=false,ship,route,coins,islands,got,wake,clock=0,purse=0,level=0,nextY,wind,stuck=0,back=0,trail=[];
+function intro(){
+ $('b').innerHTML=step('Sleep de kolderstok onderaan naar links of rechts (of pijltjestoetsen).')+
+ step(inverted?'Stok naar <b>links</b> = schip naar <b>rechts</b>.':'Stok naar <b>links</b> = schip naar <b>links</b>.')+
+ step('Kies 1, 2 of 3 zeilen: meer zeilen = sneller.')+
+ step('Vaar eindeloos door en verzamel gouden florijnen. Door eilanden kun je niet varen; let op de zijwind.')+
+ step('Koop in de ⚒ Werf met florijnen een mooier schip (alleen uiterlijk). Makkelijk: elke upgrade kost 7 florijnen en je kiest in de Werf je eigen kleur. Moeilijk: smalle doorgangen en sterke zijwind. Elke vaart begint opnieuw.');
+ $('inv').textContent=inverted?'Besturing: stok omgekeerd':'Besturing: stok = vaarrichting';
+}
+function rnd(a,b){return a+Math.random()*(b-a)}
+function reset(){
+ ship={x:0,y:0,h:0,aground:false};stick=0;helm=0;got=0;stuck=0;back=0;trail=[];wake=[];wind={f:0,dir:1,t:0,wait:rnd(8,14)};nextY=330;
+ route=[{x:0,y:-800}];islands=[];coins=[];let a=0,target=.4*(Math.random()<.5?-1:1);
+ route.push({x:0,y:0});
+ extend.a=a;extend.t=0;extend.n=0;extend.next=5;extend.k=.2;extend.kind='recht';extend(5000);
+ addCoins(1500)
+}
+function addCoins(to){extend(to+600);while(nextY<to){coins.push({x:routeX(nextY),y:nextY});let len=0;while(len<340){const x=routeX(nextY);nextY+=10;len+=Math.hypot(routeX(nextY)-x,10)}}}
+function segDist(x,y,a,b){const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((x-a.x)*dx+(y-a.y)*dy)/(dx*dx+dy*dy)));return Math.hypot(x-a.x-dx*t,y-a.y-dy*t)}
+// route: willekeurige mix van rechte stukken, ruime bochten, krappe bochten en slalom
+function segment(d){
+ const e=extend,roll=Math.random(),kind=roll<.24-.12*d&&e.kind!=='recht'?'recht':roll<.56-.18*d?'ruim':roll<.86-.04*d?'krap':'slalom';
+ // richting is willekeurig; dicht bij de grens altijd terug
+ const side=Math.abs(e.a)>.6?-Math.sign(e.a):Math.random()<.5?-1:1;
+ let len,t,k;e.flip=0;
+ if(kind==='recht'){len=rnd(5,13);t=e.a*rnd(.2,1);k=.15}
+ else if(kind==='ruim'){len=rnd(10,18);t=side*rnd(.45,.9+.2*d);k=rnd(.07,.12)}
+ else if(kind==='krap'){len=rnd(4,8);t=side*rnd(.75+.25*d,1.08+.1*d);k=rnd(.26,.34)+.06*d}
+ else{len=rnd(12,18);t=side*rnd(.6,.85+.15*d);k=.24+.06*d;e.flip=Math.round(rnd(4,6))}
+ e.kind=kind;e.t=t;e.k=k;e.n=0;e.next=Math.round(len);
+}
+function radiusAt(i,a){const n=i.pts.length,t=(a/(Math.PI*2)+1)%1*n,j=t|0;return i.r*(i.pts[j%n]+(i.pts[(j+1)%n]-i.pts[j%n])*(t-j))}
+function clear(i,x,y){const dx=x-i.x,dy=i.y-y;return Math.hypot(dx,dy)-radiusAt(i,Math.atan2(dy,dx))} // afstand tot de kust
+function place(q,side,r,gap){
+ if(hard)gap=Math.max(48,gap*.8); // moeilijk: smallere doorgangen
+ const n=r>110?22:14,pts=[];for(let j=0;j<n;j++)pts.push(r>110?rnd(.78,1.2):rnd(.65,1.25));
+ const i={x:q.x+side*(r*.9+gap),y:q.y+rnd(-60,60),r,pts};
+ const near=()=>route.some((o,j)=>{if(!j||Math.abs(o.y-i.y)>r*1.3+gap+100)return false;const a=route[j-1];
+  for(let f=0;f<=1;f+=.25)if(clear(i,a.x+(o.x-a.x)*f,a.y+(o.y-a.y)*f)<gap)return true;return false});
+ for(let t=0;t<30&&near();t++)i.x+=side*20;
+ if(near()||Math.abs(i.x-routeX(i.y))-i.r*.7>bound(i.y))return;
+ const hitI=o=>Math.hypot(o.x-i.x,o.y-i.y)<(o.r+r)*1.05+20;
+ if(r>200){islands=islands.filter(o=>!(hitI(o)&&o.r<r*.6&&o.y>q.y-200))} // groot land verdringt kleine eilandjes
+ if(islands.some(hitI))return;
+ decorate(i,side);islands.push(i);
+ coins=coins.filter(c=>!c.v||clear(i,c.x,c.y)>34); // eiland mag een bonusmunt niet bedekken
+ bonusAt(i,q);
+}
+// moeilijk bereikbare munt (3 florijnen) vlak langs de kust
+// controle: kan het schip de 3-munt echt bereiken (alleen vooruit, met begrensde bochten)?
+function reachable(c){
+ const S=18,y0=ship.y,y1=c.y+60;if(c.y<=y0+20)return false;
+ let xa=Math.min(ship.x,c.x),xb=Math.max(ship.x,c.x);
+ const rows=Math.ceil((y1-y0)/S)+1,rx=[],bd=[];
+ for(let j=0;j<rows;j++){const y=y0+j*S;rx.push(routeX(y));bd.push(bound(y)-38)}
+ for(const v of rx){xa=Math.min(xa,v-60);xb=Math.max(xb,v+60)}
+ xa-=200;xb+=200;
+ const cols=Math.ceil((xb-xa)/S)+1,near=islands.filter(o=>o.y>y0-o.r*1.5-80&&o.y<y1+o.r*1.5+80&&o.x>xa-o.r*1.5-80&&o.x<xb+o.r*1.5+80);
+ const memo=new Int8Array(cols*rows);
+ const free=(i,j)=>{if(i<0||i>=cols||j<0||j>=rows)return false;const k=j*cols+i;if(memo[k])return memo[k]>0;const x=xa+i*S,y=y0+j*S;
+  let f=Math.abs(x-rx[j])<bd[j]&&near.every(o=>Math.hypot(x-o.x,o.y-y)>o.r*1.5+60||clear(o,x,y)>38);memo[k]=f?1:-1;return f};
+ const seen=new Uint8Array(cols*rows),q=[[Math.round((ship.x-xa)/S),0]];seen[q[0][1]*cols+q[0][0]]=1;
+ const mv=[[0,1],[1,1],[-1,1],[2,1],[-2,1]];
+ for(let h=0;h<q.length;h++){const[i,j]=q[h];
+  if(Math.hypot(xa+i*S-c.x,y0+j*S-c.y)<26)return true;
+  for(const[di,dj]of mv){const a=i+di,b=j+dj;if(a<0||a>=cols||b>=rows||seen[b*cols+a])continue;seen[b*cols+a]=1;if(free(a,b))q.push([a,b])}}
+ return false;
+}
+function bonusAt(i,q){
+ if(Math.random()>(kids?.12:hard?.25:.2))return;
+ const a0=Math.atan2(i.y-q.y,q.x-i.x);
+ for(let t=0;t<10;t++){
+  const a=a0+(Math.random()<.5?-1:1)*(kids?rnd(.9,2):rnd(1.3,2.9)),R=radiusAt(i,a)+(kids?rnd(50,66):rnd(33,40)); // aan de achterkant van het eiland, vlak langs de kust
+  const x=i.x+Math.cos(a)*R,y=i.y-Math.sin(a)*R;
+  if(islands.every(o=>clear(o,x,y)>36)&&Math.abs(x-routeX(y))<bound(y)-50){coins.push({x,y,v:3});return}
+ }
+}
+// huizen, kerk, molen en bomen op het land (alleen decor)
+function decorate(i,side){
+ const deco=[],free=(u,v,m)=>Math.hypot(u,v)<radiusAt(i,Math.atan2(v,u))-m&&!deco.some(o=>Math.hypot(o.u-u,o.v-v)<o.s+m);
+ const put=(t,cu,cv,spread,m,extra)=>{for(let k=0;k<20;k++){const u=cu+rnd(-spread,spread),v=cv+rnd(-spread,spread);if(free(u,v,m)){deco.push({t,u,v,s:m,...extra});return}}};
+ for(let c=0;c<(i.r>230?3:1);c++){ if(i.r>=60){ // dorp of stadje aan de kant van de vaarroute
+  const town=i.r>115&&(i.r>230||Math.random()<.6),a=(side>0?Math.PI:0)+rnd(-.5,.5),R=radiusAt(i,a)*(town?.52:.58),cu=Math.cos(a)*R,cv=Math.sin(a)*R,sp=town?i.r*(i.r>230?.3:.42):i.r*.3;
+  if(town||Math.random()<.5)put('kerk',cu,cv,14,15);
+  if(town||Math.random()<.25)put('molen',cu,cv,sp,15);
+  const n=town?Math.round(rnd(14,24)*(i.r>230?1.8:1)):Math.round(rnd(3,7));
+  for(let k=0;k<n;k++)put('huis',cu,cv,sp,9,{roof:['#b5442e','#8f3424','#c96a2b','#6b4a3a','#4b5a6b'][rnd(0,5)|0],wall:['#f3e6c8','#d9b48a','#e9e4da','#b9785a'][rnd(0,4)|0]});
+ }else if(i.r>=34&&Math.random()<.25)put('huis',0,0,8,9,{roof:'#b5442e',wall:'#f3e6c8'});}
+ if(i.r>=40)for(let k=Math.round(i.r/60);k>0;k--)put('veld',0,0,i.r,14);
+ for(let k=Math.round(i.r/(i.r>110?9:12));k>0;k--)put('boom',0,0,i.r,6);
+ i.deco=deco.sort((a,b)=>a.v-b.v);
+}
+function scenery(q,d){
+ const tight=q.kind==='krap'||q.kind==='slalom'; // krappe bochten ontstaan door land: daar veel land aan beide kanten
+ for(const side of[-1,1]){
+  const roll=Math.random();
+  if(tight){
+   if(kids){if(roll<.5)place(q,side,rnd(120,190),rnd(130,170))}
+   else if(roll>.9)place(q,side,rnd(230,330),rnd(78,105)); // groot land langs krappe bocht
+   else if(roll<.8){const lo=Math.max(50,100-50*d);place(q,side,rnd(55,120),rnd(lo,lo+28))}
+   continue}
+  if(kids){if(roll<.17)place(q,side,rnd(120,250),rnd(130,190));continue} // alleen groot land, ruim vaarwater
+  if(Math.random()<.5)place({x:q.x+side*rnd(130,280),y:q.y+rnd(-100,100)},side,rnd(22,46),rnd(60,110)); // extra kleine eilandjes verder weg
+  if(roll<(hard?.1:.22))continue;
+  if(roll>.88){place(q,side,rnd(240,340),rnd(90,135-30*d));continue} // groot stuk land met stad
+  if(roll<.62){place(q,side,rnd(24,48),rnd(45,120-50*d));if(Math.random()<.45)place({x:q.x+side*rnd(70,150),y:q.y+rnd(60,120)},side,rnd(18,36),rnd(70,130))}
+  else if(roll<.82)place(q,side,rnd(65,105),rnd(55,135-60*d));
+  else place(q,side,rnd(130,215),rnd(70,150-60*d));
+ }
+}
+function extend(to){
+ let p=route[route.length-1];
+ while(p.y<to){
+  const d=Math.max(hard?.25:0,Math.min(1,(p.y-250)/(hard?2200:3600))),e=extend;
+  if(p.y>200){
+   if(++e.n>=e.next)segment(d);else if(e.flip&&e.n%e.flip===0)e.t=-e.t;
+  }
+  e.a+=(e.t-e.a)*e.k;e.a=Math.max(-1.13,Math.min(1.13,e.a));
+  p={x:p.x+Math.tan(e.a)*40,y:p.y+40,kind:e.kind};route.push(p);
+  const k=route.length-24; // ver genoeg achter het einde, zodat land nooit op de route komt
+  if(k>1&&k%(route[k].kind==='krap'||route[k].kind==='slalom'?3:6)===0)scenery(route[k],d);
+ }
+}
+function routeX(y){
+ let i=1;while(i<route.length-1&&route[i].y<y)i++;
+ const a=route[i-1],b=route[i];return a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y);
+}
+let W,H,D,sc,scr,piv;
+function resize(){
+ D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*D;cv.height=H*D;
+ scr={x:0,y:0,w:W,h:H};sc=Math.min(W/360,H/600);
+ piv={x:W/2,y:H+40,len:H*.36+40};
+}
+addEventListener('resize',resize);resize();
+function isl(i,k){
+ g.beginPath();const n=i.pts.length;
+ const P=j=>{const a=j/n*Math.PI*2,r=i.r*i.pts[j%n]+k;return[i.x+Math.cos(a)*r,-i.y+Math.sin(a)*r]};
+ let a=P(n-1),b=P(0);g.moveTo((a[0]+b[0])/2,(a[1]+b[1])/2);
+ for(let j=0;j<n;j++){a=P(j);b=P((j+1)%n);g.quadraticCurveTo(a[0],a[1],(a[0]+b[0])/2,(a[1]+b[1])/2)}
+ g.fill();
+}
+function town(i){
+ for(const o of i.deco){
+  g.save();g.translate(i.x+o.u,-i.y+o.v);
+  if(o.t!=='veld'){g.fillStyle='#00000026';g.beginPath();g.ellipse(3,4,o.s*.9,o.s*.5,0,0,7);g.fill()}
+  const tri=(x,y,w,h,c)=>{g.fillStyle=c;g.beginPath();g.moveTo(x-w,y);g.lineTo(x,y-h);g.lineTo(x+w,y);g.closePath();g.fill()};
+  const box=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+  if(o.t==='boom'){
+   if(SW[3]>.5){g.strokeStyle='#5a4632';g.lineWidth=1.5;g.lineCap='round';g.beginPath();g.moveTo(0,3);g.lineTo(0,-9);g.moveTo(0,-4);g.lineTo(-4.5,-9);g.moveTo(0,-6);g.lineTo(4.5,-11);g.moveTo(0,-8);g.lineTo(-2,-13);g.moveTo(0,-9);g.lineTo(3,-14);g.stroke();
+    g.fillStyle='#fff';for(const[dx,dy]of[[-4.5,-9.8],[4.5,-11.8],[-2,-13.8],[3,-14.8]]){g.beginPath();g.arc(dx,dy,1.3,0,7);g.fill()}}
+   else{g.fillStyle='#5a3a20';g.fillRect(-1,0,2,4);g.fillStyle=mixc(PAL.cr1);g.beginPath();g.arc(0,-2,5.8,0,7);g.fill();g.fillStyle=mixc(PAL.cr2);g.beginPath();g.arc(-1.5,-3.5,3.2,0,7);g.fill();
+    if(SW[0]>.4){g.fillStyle='#ffd3e4';for(let k=0;k<5;k++){g.beginPath();g.arc(Math.cos(k*2.3+o.u)*4,-2+Math.sin(k*2.3+o.u)*3.5,1.1,0,7);g.fill()}}}}
+  else if(o.t==='veld'){if(SW[0]>.03){g.globalAlpha=Math.min(1,SW[0]);g.fillStyle='#74b84a55';g.beginPath();g.ellipse(0,0,13,8,.3,0,7);g.fill();
+    for(let k=0;k<11;k++){g.fillStyle=['#ff6fa5','#ffd23f','#ffffff','#b46cff','#ff7a45'][(k+(o.u|0))%5&7%5];g.beginPath();g.arc(Math.cos(k*2.4)*(3+k%4*2.2),Math.sin(k*2.4)*(2+k%3*1.8),1.5,0,7);g.fill()}g.globalAlpha=1}}
+  else if(o.t==='huis'){box(-6,-5,12,9,o.wall);tri(0,-4,8,8,o.roof);box(-1.5,-1,3,5,'#5a3a20');if(SW[3]>.5)tri(0,-8.4,4.6,3.7,'#f6fbff')}
+  else if(o.t==='kerk'){box(-4,-7,16,11,'#d8cbb0');tri(4,-6,10,7,'#7a3527');box(-11,-19,8,23,'#e6dcc4');tri(-7,-18,5.5,15,'#4b5a6b');box(-8.5,-14,3,4,'#5a3a20')}
+  else{g.fillStyle='#8b5a3c';g.beginPath();g.moveTo(-8,5);g.lineTo(-5,-12);g.lineTo(5,-12);g.lineTo(8,5);g.closePath();g.fill();tri(0,-11,6,6,'#4a3020');
+   g.translate(0,-12);g.rotate(clock*.9+o.u);g.strokeStyle='#fff8e8';g.lineWidth=2.5;g.beginPath();g.moveTo(-14,0);g.lineTo(14,0);g.moveTo(0,-14);g.lineTo(0,14);g.stroke()}
+  g.restore();
+ }
+}
+// ---- seizoenen: lente, zomer, herfst, winter; wisselen over een ruime afstand ----
+const SEAS=['Lente','Zomer','Herfst','Winter'],SEMO=['🌸','☀️','🍂','❄️'],SPER=5200;
+const hx=c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));
+const PAL={sea:['#6cc8f8','#58c3f8','#62b3e0','#86b6d2'],h1:['#8fd8fa','#86dcfa','#8ccbe6','#bfe0ee'],h2:['#c4ecf6','#c0f0f8','#cfe6ee','#e4f2f8'],
+ sand:['#e9d8a0','#f0dfa4','#e0cc90','#dfe8ee'],grass:['#8ccb55','#68a845','#b08a3c','#f6fafc'],cr1:['#68b04a','#3f7a35','#c9702a','#8a8f94'],cr2:['#86c862','#57923f','#e0a63a','#aab0b5']};
+for(const k in PAL)PAL[k]=PAL[k].map(hx);
+let seasonOff=0,SW=[1,0,0,0],lastSeas=-1,toastT=0;
+function seasonW(y){const p=(((y+seasonOff)/SPER)%4+4)%4,i=Math.floor(p),f=p-i,t=Math.max(0,Math.min(1,(f-.86)/.14)),sm=t*t*(3-2*t),w=[0,0,0,0];w[i]=1-sm;w[(i+1)%4]=sm;return w}
+function mixc(a){let r=0,gg=0,b=0;for(let k=0;k<4;k++){r+=a[k][0]*SW[k];gg+=a[k][1]*SW[k];b+=a[k][2]*SW[k]}return`rgb(${r|0},${gg|0},${b|0})`}
+const floeChunks={};
+function floes(vh){
+ if(SW[3]<.03)return;
+ const c0=Math.floor((ship.y-vh*.6)/300),c1=Math.floor((ship.y+vh*.6)/300);
+ g.save();g.globalAlpha=Math.min(1,SW[3]*1.2);
+ for(let c=c0;c<=c1;c++){
+  if(!floeChunks[c]){const L=[];for(let q=0;q<5;q++){const y=c*300+rnd(0,300),sd=Math.random()<.5?-1:1;L.push({x:routeX(y)+sd*rnd(55,Math.max(60,bound(y)-80)),y,r:rnd(9,22),ph:rnd(0,6),n:6+(rnd(0,3)|0),sd:rnd(.6,1.4)});}
+   floeChunks[c]=L;for(const k in floeChunks)if(k<(ship.y-1800)/300)delete floeChunks[k]}
+  for(const f of floeChunks[c]){
+   const x=f.x+Math.sin(clock*.3*f.sd+f.ph)*8,y=f.y+Math.cos(clock*.25*f.sd+f.ph)*4;
+   if(islands.some(i=>hit(i,x,y))||Math.abs(x-routeX(y))>bound(y)-40)continue;
+   g.save();g.translate(x,-y);g.rotate(f.ph+clock*.03*f.sd);g.beginPath();
+   for(let k=0;k<f.n;k++){const a=k/f.n*6.283,rr=f.r*(.7+.3*Math.sin(k*2.7+f.ph));g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr*.7)}
+   g.closePath();g.fillStyle='#f3fafd';g.fill();g.strokeStyle='#b8dcec';g.lineWidth=1.5;g.stroke();
+   g.fillStyle='#ffffffaa';g.beginPath();g.ellipse(-f.r*.2,-f.r*.15,f.r*.35,f.r*.18,0,0,7);g.fill();g.restore();
+  }
+ }
+ g.restore();
+}
+function weather(){ // zwevende deeltjes boven alles
+ const t=clock;
+ if(SW[2]>.03){g.save();g.globalAlpha=Math.min(1,SW[2]*1.1);const C=['#d9531e','#e8962a','#f2c230','#b53a1a'];
+  for(let i=0;i<20;i++){const x=((i*83+t*(70+i%5*14))%(W+80)+W+80)%(W+80)-40,y=((i*57+t*(40+i%4*10))%(H+60))-30+Math.sin(t*2+i)*18;
+   g.save();g.translate(x,y);g.rotate(t*2.4+i);g.fillStyle=C[i%4];g.beginPath();g.ellipse(0,0,6,3,0,0,7);g.fill();g.strokeStyle='#6b3a10aa';g.lineWidth=.8;g.beginPath();g.moveTo(-6,0);g.lineTo(6,0);g.stroke();g.restore()}
+  g.restore()}
+ if(SW[3]>.03){g.save();g.globalAlpha=Math.min(1,SW[3]);g.fillStyle='#fff';
+  for(let i=0;i<46;i++){const x=((i*71+Math.sin(t*.8+i)*14)%(W+20)+W+20)%(W+20)-10,y=((i*47+t*(35+i%5*9))%(H+20))-10;g.beginPath();g.arc(x,y,1.6+i%3*.7,0,7);g.fill()}
+  g.restore()}
+ if(SW[1]>.03){g.save();g.fillStyle=`rgba(255,236,170,${.07*SW[1]})`;g.fillRect(0,0,W,H);
+  g.strokeStyle='#fff';g.lineCap='round';for(let i=0;i<16;i++){const x=(i*113)%W,y=((i*191)%(H*.8))+30,a=Math.max(0,Math.sin(t*2.2+i*1.7))*SW[1]*.8,r=3+i%3;g.globalAlpha=a;g.lineWidth=1.6;g.beginPath();g.moveTo(x-r,y);g.lineTo(x+r,y);g.moveTo(x,y-r);g.lineTo(x,y+r);g.stroke()}
+  g.restore()}
+}
+function mainland(k,vh){
+ const y0=ship.y-vh*.55-40,y1=ship.y+vh*.55+40;
+ for(const sd of[-1,1]){
+  g.beginPath();g.moveTo(routeX(y0)+sd*(bound(y0)-k)+sd*3000,-y0);
+  for(let y=y0;y<=y1;y+=24)g.lineTo(routeX(y)+sd*(bound(y)-k),-y);
+  g.lineTo(routeX(y1)+sd*3000,-y1);g.closePath();g.fill();
+ }
+}
+const mainChunks={};
+function mainDeco(vh){
+ const c0=Math.floor((ship.y-vh*.6)/240),c1=Math.floor((ship.y+vh*.6)/240),vis=[];
+ for(let c=c0;c<=c1;c++){
+  if(!mainChunks[c]){
+   const L=[],yc=c*240;
+   for(const sd of[-1,1]){
+    const inland=(x,y)=>Math.abs(x-routeX(y))>bound(y)+14;
+    const put=(t,cx,cy,spread,m,extra)=>{for(let q=0;q<20;q++){const x=cx+rnd(-spread,spread),y=cy+rnd(-spread,spread);if(inland(x,y)&&!L.some(o=>Math.hypot(o.u-x,o.v+y)<o.s+m)){L.push({t,u:x,v:-y,s:m,...extra});return}}};
+    if(Math.random()<.55){ // dorp of stad achter de kust
+     const cy=yc+rnd(20,220),cx=routeX(cy)+sd*(bound(cy)+rnd(70,150)),big=Math.random()<.45;
+     if(big||Math.random()<.5)put('kerk',cx,cy,16,15);if(Math.random()<.3)put('molen',cx,cy,70,15);
+     for(let q=big?18:7;q>0;q--)put('huis',cx,cy,big?95:55,9,{roof:['#b5442e','#8f3424','#c96a2b','#6b4a3a','#4b5a6b'][rnd(0,5)|0],wall:['#f3e6c8','#d9b48a','#e9e4da','#b9785a'][rnd(0,4)|0]});
+    }
+    for(let q=0;q<2;q++){const cy=yc+rnd(0,240);put('veld',routeX(cy)+sd*(bound(cy)+rnd(40,240)),cy,0,14)}
+    for(let q=0;q<14;q++){const cy=yc+rnd(0,240);put('boom',routeX(cy)+sd*(bound(cy)+rnd(18,260)),cy,0,6)}
+   }
+   L.sort((a,b)=>a.v-b.v);mainChunks[c]=L;
+   for(const k in mainChunks)if(k<(ship.y-1800)/240)delete mainChunks[k];
+  }
+  vis.push(...mainChunks[c]);
+ }
+ vis.sort((a,b)=>a.v-b.v);town({x:0,y:0,deco:vis});
+}
+// vasteland aan beide kanten begrenst het speelgebied
+function bound(y){return(hard?.85:1)*(kids?560+110*Math.sin(y/610+1.3)+60*Math.sin(y/233+.4)+30*Math.sin(y/97):400+90*Math.sin(y/610+1.3)+50*Math.sin(y/233+.4)+30*Math.sin(y/97))}
+function onMain(x,y){return Math.abs(x-routeX(y))>bound(y)-30}
+function aground(x,y){return onMain(x,y)||islands.some(i=>hit(i,x,y))}
+function hit(i,x,y){const dx=x-i.x,dy=-(y-i.y),n=i.pts.length;const a=(Math.atan2(dy,dx)/(Math.PI*2)+1)%1*n,j=a|0;
+  const r=i.r*(i.pts[j%n]+(i.pts[(j+1)%n]-i.pts[j%n])*(a-j));return Math.hypot(dx,dy)<r+30}
+function setSails(n){sails=n;[...$('sl').children].forEach((b,i)=>b.classList.toggle('on',i===n-1))}
+function update(dt){
+ for(const c of coins)if(c.v&&!c.chk&&c.y>ship.y+30&&c.y-ship.y<800){c.chk=true;c.ok=reachable(c);if(!c.ok)c.got=true} // alleen haalbare 3-munten blijven (en krijgen een pijltje)
+ if(key)stick=Math.max(-1,Math.min(1,stick+key*dt*1.8));
+ helm+=(stick-helm)*Math.min(1,dt*3.2);
+ const want=helm*(inverted?-1:1)*1.3;
+ ship.h+=(want-ship.h)*Math.min(1,dt*1.8);
+ if(back>0&&trail.length){Object.assign(ship,trail.pop());back--}else back=0;
+ const v=back?0:SPEEDS[sails-1]*dt,mx=Math.sin(ship.h)*v,my=Math.cos(ship.h)*v;
+ ship.aground=aground(ship.x+mx,ship.y+my);
+ if(!ship.aground){ship.x+=mx;ship.y+=my;if(v){trail.push({x:ship.x,y:ship.y});if(trail.length>240)trail.shift()}}
+ else{ // langs de kust glijden, zodat het schip nooit vast blijft zitten
+  const k=islands.find(q=>hit(q,ship.x+mx,ship.y+my));
+  let nx,ny;if(k){nx=ship.x-k.x;ny=ship.y-k.y;const l=Math.hypot(nx,ny)||1;nx/=l;ny/=l}else{nx=-Math.sign(ship.x-routeX(ship.y))||1;ny=0}
+  const into=Math.min(0,mx*nx+my*ny),tx=mx-into*nx+nx*20*dt,ty=my-into*ny+ny*20*dt;
+  if(!aground(ship.x+tx,ship.y+ty)){ship.x+=tx;ship.y+=ty;stuck=Math.max(0,stuck-dt)}
+  else stuck+=dt;
+  if(stuck>1){back=Math.min(90,trail.length);stuck=0} // klem: stukje achteruit
+ }
+  if(wind.t>0){wind.t-=dt;wind.f=Math.min(1,wind.f+dt,Math.max(0,wind.t));
+  const wx=wind.dir*wind.f*(kids?4:hard?36:22)*dt;if(!back&&!aground(ship.x+wx,ship.y))ship.x+=wx;
+  if(wind.t<=0){wind.f=0;wind.wait=rnd(9,18)}}
+ else if((wind.wait-=dt)<=0){wind.t=rnd(4,6);wind.dir=Math.random()<.5?-1:1}
+ const bow={x:ship.x+Math.sin(ship.h)*34,y:ship.y+Math.cos(ship.h)*34};
+ extend(ship.y+1500);
+ wake.push({x:ship.x-Math.sin(ship.h)*44,y:ship.y-Math.cos(ship.h)*44});if(wake.length>45)wake.shift();
+ for(const c of coins)if(Math.hypot(c.x-ship.x,c.y-ship.y)<30||Math.hypot(c.x-bow.x,c.y-bow.y)<24){c.got=true;got++;purse+=c.v||1;shop();beep(c.v?1320:880+got%6*80)}
+ coins=coins.filter(c=>!c.got&&c.y>ship.y-900);
+ addCoins(ship.y+1500);
+ while(route.length>2&&route[1].y<ship.y-1500)route.shift();
+ islands=islands.filter(i=>i.y>ship.y-1500);
+}
+const COIN='<svg width="20" height="20" viewBox="-10 -10 20 20" style="vertical-align:-5px" role="img" aria-label="munten"><circle r="10" fill="#b97d00"/><circle r="8.8" fill="#ffc927"/><g transform="rotate(-45)"><path d="M0 6.8V-4.5" stroke="#6e4300" stroke-width=".9" stroke-linecap="round"/><path d="M0-7.4Q1.9-5.2 1.3-3.8L0-4.6-1.3-3.8Q-1.9-5.2 0-7.4ZM0 2.4 1.7 4.2V6.8L0 5.4-1.7 6.8V4.2Z" fill="#6e4300"/></g><g transform="rotate(45)"><path d="M0 6.8V-4.5" stroke="#6e4300" stroke-width=".9" stroke-linecap="round"/><path d="M0-7.4Q1.9-5.2 1.3-3.8L0-4.6-1.3-3.8Q-1.9-5.2 0-7.4ZM0 2.4 1.7 4.2V6.8L0 5.4-1.7 6.8V4.2Z" fill="#6e4300"/></g></svg>';
+let paint='#006aa7'; // kinderversie: eigen scheepskleur
+function upName(){return kids&&level===0?'Gouden rand':NAMES[level]}
+function price(){return kids?7:COST[level]}
+function shop(){
+ $('col').style.display=kids?'flex':'none';for(const c of $('col').children)c.classList.toggle('on',c.dataset.c===paint);
+ const b=$('up'),can=level<5&&purse>=price();
+ b.innerHTML=level>=5?'⚓ Schip compleet':`⚒ ${upName()} · ${price()} ${COIN}`;b.disabled=false;b.classList.toggle('can',can);
+ $('pu').innerHTML=`${purse} ${COIN} · niveau ${level}/5`;
+ $('see').textContent=can?'⚒ Werf: upgrade klaar!':'⚒ Werf';$('see').classList.toggle('can',can);
+ $('bn').disabled=false;$('bn').textContent='⚓ Bonus: balans · 1 munt per 15 s';
+ const v=$('pv');if(v)v.textContent=typeof full!=='undefined'&&full?'Terug naar mijn schip':'Bekijk complete Vasa';
+}
+function bonusCoin(c){
+ const x=c.x,y=-c.y,p=Math.sin(clock*4);
+ g.save();g.strokeStyle=`rgba(255,255,255,${.55+.3*p})`;g.lineWidth=2.5;g.beginPath();g.arc(x,y,27+3*p,0,7);g.stroke();g.restore();
+ florin(x,y,19+p);
+ g.save();g.fillStyle='#006aa7';g.strokeStyle='#fecc02';g.lineWidth=2;g.beginPath();g.arc(x+15,y+15,10,0,7);g.fill();g.stroke();
+ g.fillStyle='#fff';g.font='800 14px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText('3',x+15,y+16);g.restore();
+}
+function florin(x,y,r){
+ g.save();g.translate(x,y);
+ g.fillStyle='#b97d00';g.beginPath();g.arc(0,0,r,0,7);g.fill();
+ g.fillStyle='#ffc927';g.beginPath();g.arc(0,0,r*.88,0,7);g.fill();
+ g.strokeStyle='#a66f00';g.lineWidth=r*.1;g.setLineDash([r*.12,r*.16]);g.beginPath();g.arc(0,0,r*.72,0,7);g.stroke();g.setLineDash([]);
+ // twee gekruiste boogpijlen: punt, dunne schacht, veren en nok
+ g.strokeStyle=g.fillStyle='#6e4300';g.lineCap=g.lineJoin='round';
+ for(const k of[-1,1]){g.save();g.rotate(k*Math.PI/4);
+  g.lineWidth=r*.07;g.beginPath();g.moveTo(0,r*.68);g.lineTo(0,-r*.45);g.stroke();
+  g.beginPath();g.moveTo(0,-r*.74);g.quadraticCurveTo(r*.17,-r*.52,r*.13,-r*.38);g.lineTo(0,-r*.46);g.lineTo(-r*.13,-r*.38);g.quadraticCurveTo(-r*.17,-r*.52,0,-r*.74);g.fill();
+  for(const d of[-1,1]){g.beginPath();g.moveTo(0,r*.24);g.lineTo(d*r*.17,r*.42);g.lineTo(d*r*.17,r*.68);g.lineTo(0,r*.54);g.closePath();g.fill()}
+  g.restore()}
+ g.restore();
+}
+function hull(){
+ g.beginPath();g.moveTo(0,-38);g.bezierCurveTo(6,-30,17,-16,15,6);g.lineTo(11,34);g.quadraticCurveTo(0,39,-11,34);g.lineTo(-15,6);g.bezierCurveTo(-17,-16,-6,-30,0,-38);
+}
+function drawShip(){
+ const L=level,LEN=1.3;g.lineJoin='round';g.save();g.scale(1,LEN);
+ if(L>=2){g.fillStyle='#222';for(const y of[-14,-3,8,19])for(const k of[-1,1]){g.fillRect(k*12-5,y,10,4);g.fillStyle='#c9962c';g.fillRect(k*17-1,y-.5,2,5);g.fillStyle='#222'}}
+ g.strokeStyle='#4a2a10';g.lineWidth=1.5;g.beginPath();g.moveTo(0,-36);g.lineTo(0,-60);g.stroke();
+ hull();g.fillStyle=kids?paint:L>=1?'#8e1f17':'#7b4a22';g.fill();g.lineWidth=2;g.stroke();
+ if(kids&&L>=1){hull();g.strokeStyle='#f2bd2c';g.lineWidth=2.2;g.stroke()}
+ {g.save();g.scale(kids?.64:.76,kids?.82:.86);hull();g.fillStyle='#c99a5f';g.fill();g.clip();g.strokeStyle='#8c6436';g.lineWidth=.7;g.beginPath();for(let x=-15;x<=15;x+=4){g.moveTo(x,-40);g.lineTo(x,40)}g.stroke();g.restore();
+  g.fillStyle='#5a3515';g.fillRect(-5,-8,10,8);g.fillRect(-7,20,14,13)}
+ if(L>=3){g.save();g.scale(.9,.94);hull();g.strokeStyle='#f2bd2c';g.lineWidth=1.6;g.stroke();g.restore();
+  g.fillStyle='#f2bd2c';g.beginPath();g.arc(0,-40,4.5,0,7);g.fill();g.beginPath();g.arc(0,-45,2.5,0,7);g.fill()}
+ if(L>=5){g.fillStyle=kids?paint:'#8d2418';g.strokeStyle='#f2bd2c';g.lineWidth=1.5;g.beginPath();g.moveTo(-13,26);g.lineTo(13,26);g.lineTo(15,42);g.quadraticCurveTo(0,48,-15,42);g.closePath();g.fill();g.stroke();
+  g.fillStyle='#f2bd2c';for(let x=-10;x<=10;x+=5){g.fillRect(x-1.2,39,2.4,4);g.beginPath();g.arc(x,30,1.6,0,7);g.fill()}
+  for(const x of[-12,0,12]){g.beginPath();g.arc(x,46,2.4,0,7);g.fill()}}
+ g.restore();
+ const w=L>=5?25:19;
+ const MASTS=[-21,2,23].map(y=>y*LEN),SET=[[1],[0,1],[0,1,2]][sails-1]; // voor, midden, achter
+ for(const [m,y] of MASTS.entries()){
+  if(!SET.includes(m)){g.strokeStyle='#4a2a10';g.lineWidth=2;g.beginPath();g.moveTo(-9,y);g.lineTo(9,y);g.stroke();g.fillStyle='#3a2410';g.beginPath();g.arc(0,y,2.8,0,7);g.fill();continue}
+  {g.strokeStyle='#4a2a10';g.lineWidth=2;g.beginPath();g.moveTo(-w-2,y);g.lineTo(w+2,y);g.stroke()}
+  g.fillStyle=L>=5?'#f3e7c6':'#fff';g.strokeStyle='#8a7650';g.lineWidth=1.2;
+  g.beginPath();g.moveTo(-w,y);g.quadraticCurveTo(0,y-18,w,y);g.quadraticCurveTo(0,y-7,-w,y);g.fill();g.stroke();
+  if(L>=5){g.beginPath();for(const x of[-10,0,10]){g.moveTo(x,y-4);g.lineTo(x*1.1,y-9)}g.stroke()}
+  {g.fillStyle='#3a2410';g.beginPath();g.arc(0,y,2.8,0,7);g.fill()}
+  if(L>=4){const f=Math.sin(clock*7+y)*3;g.fillStyle='#1f5fbf';g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(8,y+6+f,3,y+16);g.lineTo(0,y+3);g.fill();g.strokeStyle='#ffd11a';g.lineWidth=1.5;g.beginPath();g.moveTo(1,y+2);g.quadraticCurveTo(6,y+7+f,3,y+14);g.stroke()}
+ }
+}
+let muted=false;try{muted=localStorage.getItem('vasaMute')==='1'}catch(e){}
+let ac;function beep(f){if(muted)return;try{ac=ac||new AudioContext();const o=ac.createOscillator(),v=ac.createGain();o.frequency.value=f;v.gain.setValueAtTime(.15,ac.currentTime);v.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.25);o.connect(v).connect(ac.destination);o.start();o.stop(ac.currentTime+.25)}catch(e){}}
+function rrect(x,y,w,h,r){g.beginPath();g.roundRect(x,y,w,h,r)}
+function routeOff(){ // geen enkel stuk van de stippellijn in beeld
+ const vh=H/sc,half=W/sc/2,lo=ship.y-vh*.48,hi=ship.y+vh*.52;
+ for(let y=lo;y<=hi;y+=20)if(Math.abs(routeX(y)-ship.x)<half)return false;
+ return true}
+function draw(){
+ g.setTransform(D,0,0,D,0,0);
+ let gr;g.save();
+ SW=seasonW(ship.y);{const si=SW.indexOf(Math.max(...SW));if(si!==lastSeas){if(lastSeas>=0&&state==='play')toastT=3.2;lastSeas=si}}
+ g.fillStyle=mixc(PAL.sea);g.fillRect(scr.x,scr.y,scr.w,scr.h);
+ const vh=scr.h/sc,vw=scr.w/sc;
+ g.translate(scr.x,scr.y);g.scale(sc,sc);g.translate(vw/2-ship.x,vh*.52+ship.y);
+ const vis=islands.filter(i=>Math.abs(i.y-ship.y-vh*.2)<vh+i.r&&Math.abs(i.x-ship.x)<vw/2+i.r*1.4+30);
+ for(const[col,k]of[[mixc(PAL.h1),20],[mixc(PAL.h2),8],[mixc(PAL.sand),0],[mixc(PAL.grass),-9]]){g.fillStyle=col;mainland(k,vh);vis.forEach(i=>isl(i,k))}
+ floes(vh);mainDeco(vh);vis.forEach(town);
+ g.beginPath();route.forEach((p,i)=>{const n=route[i+1];if(n&&Math.abs(p.y-ship.y)<vh+100)g.quadraticCurveTo(p.x,-p.y,(p.x+n.x)/2,-(p.y+n.y)/2)}); // brede veeg = ideale positie
+ g.lineCap='round';g.lineJoin='round';
+ g.strokeStyle='rgba(255,255,255,.09)';g.lineWidth=40;g.stroke()
+ g.strokeStyle='#ffffff90';g.lineWidth=2;
+ for(const s of[-1,1]){g.beginPath();wake.forEach((p,i)=>{const o=s*(3+(wake.length-i)*.35);g.lineTo(p.x+Math.cos(ship.h)*o,-p.y+Math.sin(ship.h)*o)});g.stroke()}
+ for(const c of coins)if(c.v){bonusCoin(c)}else florin(c.x,-c.y,13+Math.sin(clock*4));
+ g.save();g.translate(ship.x,-ship.y);g.rotate(ship.h);
+ g.scale(1+level*.09,1+level*.09);
+ drawShip();
+ g.restore();g.restore();
+ weather();
+ const u=Math.min(sc,1.4);
+if(state==='play'){ // subtiel geel pijltje naar een 3-munt die nog buiten beeld ligt
+  let n=0;for(const c of coins.filter(c=>c.v&&c.ok&&!c.got&&c.y>ship.y+40&&Math.hypot(c.x-ship.x,c.y-ship.y)<1100).sort((a,b)=>Math.hypot(a.x-ship.x,a.y-ship.y)-Math.hypot(b.x-ship.x,b.y-ship.y))){
+   if(n>=2)break;
+   const sx=scr.x+(vw/2+c.x-ship.x)*sc,sy=scr.y+(vh*.52+ship.y-c.y)*sc,m=26;
+   if(sx>m&&sx<scr.w-m&&sy>m&&sy<scr.h-m)continue;
+   const cx0=scr.x+scr.w/2,cy0=scr.y+scr.h*.5,dx=sx-cx0,dy=sy-cy0,t=Math.min((scr.w/2-m)/Math.abs(dx||1e-6),(scr.h/2-m-30)/Math.abs(dy||1e-6));
+   const px=cx0+dx*t,py=Math.max(70,cy0+dy*t);n++;
+   g.save();g.translate(px,py);g.rotate(Math.atan2(dy,dx));g.globalAlpha=.4+.2*Math.sin(clock*4);
+   g.fillStyle='#ffd21f';g.beginPath();g.moveTo(9*u,0);g.lineTo(-6*u,-7*u);g.lineTo(-2*u,0);g.lineTo(-6*u,7*u);g.closePath();g.fill();g.restore();
+  }
+ }
+ if(toastT>0&&state==='play'){toastT-=1/60;g.save();g.globalAlpha=Math.min(1,toastT);g.textAlign='center';g.textBaseline='middle';g.font=`700 ${20*u}px system-ui`;g.fillStyle='#fff';g.shadowColor='#0a4a7a';g.shadowBlur=6;g.fillText(`${SEMO[lastSeas]} ${SEAS[lastSeas]}`,scr.x+scr.w/2,scr.y+104*u);g.restore()}
+ florin(24*u,26*u,14*u);g.textAlign='left';g.textBaseline='alphabetic';g.fillStyle='#0a4a7a';g.font=`700 ${22*u}px system-ui`;g.fillText(`${purse}`,44*u,34*u);
+ g.textAlign='center';
+  if(state==='play'&&routeOff()){ // subtiele pijl richting de route
+  const d=routeX(ship.y)>ship.x?1:-1;g.save();g.translate(d>0?W-22:22,H*.45);g.scale(d,1);g.translate(Math.sin(clock*4)*3,0);
+  g.lineCap=g.lineJoin='round';for(const [c,w] of [['#06304f55',7],['#ffffffd0',4]]){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(-7,-14);g.lineTo(7,0);g.lineTo(-7,14);g.stroke()}g.restore()}
+ if(ship.aground&&state==='play'){g.font=`700 ${22*u}px system-ui`;g.fillText('Eiland! Stuur weg',scr.x+scr.w/2,scr.y+92*u)}
+ if(wind.f>0&&state==='play'){
+  g.strokeStyle=`rgba(255,255,255,${.85*wind.f})`;g.lineWidth=2;
+  for(let i=0;i<14;i++){const x=((i*97+clock*260*wind.dir)%(W+80)+W+80)%(W+80)-40,y=90+(i*137)%(H*.6);g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+18,y-5,x+38,y);g.stroke()}
+  g.font=`700 ${18*u}px system-ui`;g.fillText(wind.dir>0?'Zijwind →':'← Zijwind',W/2,68*u)}
+ g.save();g.translate(34,H-40);g.globalAlpha=.9;g.fillStyle='#eef3f6';g.beginPath();g.arc(0,0,24,0,7);g.fill();g.fillStyle='#23303d';
+ for(let i=0;i<8;i++){const r=i%2?13:21;g.beginPath();g.moveTo(0,-r);g.lineTo(4,0);g.lineTo(-4,0);g.fill();g.rotate(Math.PI/4)}g.restore();
+ const bw=Math.min(120,W*.3);
+ g.fillStyle='#0004';g.beginPath();g.ellipse(piv.x,H-4,bw+16,48,0,0,7);g.fill();
+ g.fillStyle='#6f665c';g.beginPath();g.ellipse(piv.x,H-10,bw,42,0,0,7);g.fill();
+ g.fillStyle='#a39a8e';g.beginPath();g.ellipse(piv.x,H-18,bw,36,0,0,7);g.fill();
+ g.fillStyle='#2a2018';g.beginPath();g.ellipse(piv.x,H-20,44,13,0,0,7);g.fill();
+ g.save();g.translate(piv.x,piv.y);g.rotate(helm*.45);
+ g.shadowColor='#0007';g.shadowBlur=18;g.shadowOffsetX=10;g.shadowOffsetY=8;
+ gr=g.createLinearGradient(-20,0,20,0);gr.addColorStop(0,'#6e431d');gr.addColorStop(.45,'#cf9452');gr.addColorStop(1,'#52300f');
+ g.fillStyle=gr;g.beginPath();g.moveTo(-23,0);g.lineTo(-15,-piv.len+15);g.arc(0,-piv.len+15,15,Math.PI,0);g.lineTo(23,0);g.fill();
+ g.shadowColor='transparent';g.fillStyle='#3a2410';g.fillRect(-18,-piv.len+52,36,7);
+ g.restore();
+}
+let px=0,ps=0,pid=null;
+// multitouch: knoppen reageren ook als een andere vinger de stok vasthoudt
+function tap(el,fn){el.addEventListener('pointerup',e=>{e.preventDefault();fn()});el.addEventListener('click',e=>{if(e.detail===0)fn()})} // click: alleen toetsenbord
+cv.addEventListener('pointerdown',e=>{if(drag)return;drag=true;pid=e.pointerId;px=e.clientX;ps=stick;cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(drag&&e.pointerId===pid&&state==='play')stick=Math.max(-1,Math.min(1,ps+(e.clientX-px)/Math.min(130,W*.3)))});
+['pointerup','pointercancel','lostpointercapture'].forEach(n=>cv.addEventListener(n,e=>{if(e.pointerId===pid)drag=false}));
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='a')key=-1;if(e.key==='ArrowRight'||e.key==='d')key=1});
+addEventListener('keyup',e=>{if(['ArrowLeft','ArrowRight','a','d'].includes(e.key))key=0});
+function start(k){const LV=typeof k==='number'?k:(k?0:1);kids=LV===0;hard=LV===2;purse=0;level=0;full=false;seasonOff=Math.floor(Math.random()*4)*SPER+400;lastSeas=-1;toastT=0;
+ if(k)setSails(1);else setSails(2);reset();state='play';shop();$('re').style.display='none';$('o').classList.add('h')}
+$('go').onclick=()=>start(1);$('hard').onclick=()=>start(2);
+$('up').onclick=()=>{if(level<5&&purse>=price()){purse-=price();level++;full=false;shop();beep(1320);if(V3)V3.render()}else $('msg').textContent=level>=5?'Je schip is compleet!':`Nog ${price()-purse} munt${price()-purse===1?'':'en'} nodig`};
+function snd(){$('sn').textContent=muted?'🔇':'🔊';$('sn').setAttribute('aria-pressed',muted)}
+tap($('sn'),()=>{muted=!muted;try{localStorage.setItem('vasaMute',muted?'1':'0')}catch(e){}snd()});snd();
+tap($('mn'),()=>{if(state!=='play')return;state='menu';key=0;drag=false;$('re').style.display='block';$('o').classList.remove('h')});
+$('re').onclick=()=>{state='play';last=performance.now();$('o').classList.add('h')};$('kid').onclick=()=>start(0);
+[...$('sl').children].forEach((b,i)=>tap(b,()=>setSails(i+1)));
+for(const c of $('col').children)c.onclick=()=>{paint=c.dataset.c;full=false;shop();if(V3)V3.render()};
+addEventListener('keydown',e=>{if('123'.includes(e.key))setSails(+e.key)});
+setSails(2);
+$('inv').onclick=()=>{inverted=!inverted;intro()};
+reset();intro();
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;clock+=dt;if(state==='play')update(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+// ---- 3D-weergave van de Vasa (maten in meters, x = boeg) ----
+let V3=null;
+function buildVasa(T,L,PAINT){ // L = upgradeniveau 0..5
+ const G=new T.Group(),M={};
+ const mat=(c,o)=>M[c+(o?JSON.stringify(o):'')]||(M[c+(o?JSON.stringify(o):'')]=new T.MeshLambertMaterial(Object.assign({color:c,side:T.DoubleSide},o)));
+ const RED=PAINT??0x8e1f17,GOLD=0xe8b52c,OAK=0x5a3a20,DARK=0x2e1d10,DECK=0xb48a57,SAIL=0xefe3c2,BLUE=0x006aa7,YEL=0xfecc02,WHITE=0xeeeae0,GREEN=0x3f6b3a,TALLOW=0xcdbb92,IRON=0x222222;
+ const add=(geo,c,x=0,y=0,z=0,p=G)=>{const m=new T.Mesh(geo,mat(c));m.position.set(x,y,z);p.add(m);return m};
+ const box=(w,h,d,c,x,y,z,p)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,p);
+ const ball=(r,c,x,y,z,p)=>add(new T.SphereGeometry(r,8,6),c,x,y,z,p);
+ const V=(x,y,z)=>new T.Vector3(x,y,z);
+ const rod=(a,b,r1,r2,c,p=G)=>{const d=b.clone().sub(a),m=add(new T.CylinderGeometry(r2,r1,d.length(),8),c,0,0,0,p);m.position.copy(a).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());return m};
+ const line=(pts,c=0x3a2a18)=>G.add(new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:c})));
+ const lerp=(tab,x)=>{let i=1;while(i<tab.length-1&&tab[i][0]<x)i++;const a=tab[i-1],b=tab[i],d=b[0]-a[0],t=Math.max(0,Math.min(1,(x-a[0])/d));
+  const slope=k=>{const p=tab[Math.max(0,k-1)],n=tab[Math.min(tab.length-1,k+1)];return(n[1]-p[1])/(n[0]-p[0])};
+  const t2=t*t,t3=t2*t;return(2*t3-3*t2+1)*a[1]+(t3-2*t2+t)*d*slope(i-1)+(-2*t3+3*t2)*b[1]+(t3-t2)*d*slope(i)};
+ const X0=-24,X1=23;
+ const BEAM=[[-24,3.6],[-21,4.7],[-16,5.55],[-8,5.85],[2,5.85],[10,5.6],[15,5.1],[19,4.1],[21.5,2.7],[23,.4]];
+ const TOP=[[-24,18],[-19,16.2],[-12,13.1],[-5,11.1],[2,10.6],[10,11.1],[17,12.1],[23,13.1]];
+ const KEEL=[[-24,4.5],[-21.5,1.6],[-17,.2],[-10,0],[11,0],[17,.5],[20.5,2.2],[23,6]];
+ // dwarsdoorsnede: bolle buik, naar boven weer smaller (tumblehome)
+ const PROF=[[0,.08],[.07,.5],[.16,.77],[.27,.94],[.4,1],[.53,.98],[.68,.88],[.84,.74],[1,.66]];
+ const hz=(x,y)=>{const k=lerp(KEEL,x),t=lerp(TOP,x);return lerp(BEAM,x)*lerp(PROF,Math.max(0,Math.min(1,(y-k)/(t-k))))};
+ const LOW=x=>lerp([[-24,7.5],[-16,6.3],[-8,5.6],[0,5.3],[8,5.45],[15,5.9],[23,7]],x),UP=x=>LOW(x)+2.05; // hoogte geschutspoorten
+ const strip=(y0,y1,c,side)=>{ // romphuid tussen twee hoogtefuncties
+  const P=[],I=[],N=72,R=14;
+  for(let i=0;i<=N;i++){const x=X0+(X1-X0)*i/N,a=y0(x),b=y1(x);for(let j=0;j<=R;j++){const y=a+(b-a)*j/R;P.push(x,y,side*hz(x,y))}}
+  for(let i=0;i<N;i++)for(let j=0;j<R;j++){const a=i*(R+1)+j,b=a+R+1;I.push(a,b,a+1,b,b+1,a+1)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();add(g,c)};
+ const K=x=>lerp(KEEL,x),TP=x=>lerp(TOP,x),mid=(x,y)=>Math.max(K(x),Math.min(TP(x),y));
+ const port=(x,y,s,gun)=>{const P=new T.Group(),z=hz(x,y),dz=(hz(x+.4,y)-hz(x-.4,y))/.8;P.position.set(x,y,s*z);P.rotation.y=-Math.atan(s*dz);G.add(P);
+  box(1,.9,.15,IRON,0,0,s*.05,P);
+  const lid=box(1,.9,.14,PAINT??(L>=1?RED:OAK),0,.75,s*.45,P);lid.rotation.x=-s*.75;if(L>=5)ball(.2,GOLD,0,.7,s*.58,P);
+  if(gun)rod(V(0,0,0),V(0,0,s*1.2),.24,.18,0x6b5426,P)};
+ for(const s of[-1,1]){
+  strip(K,x=>mid(x,4.8),TALLOW,s);strip(x=>mid(x,4.8),x=>mid(x,UP(x)+1.3),PAINT??OAK,s);strip(x=>mid(x,UP(x)+1.3),TP,PAINT??(L>=1?RED:0x7b4a22),s);
+  for(const [f,c] of [[()=>4.9,DARK],[x=>LOW(x)-.75,DARK],[x=>LOW(x)+1,DARK],[x=>UP(x)+1,DARK],[null,L>=3||(PAINT!=null&&L>=1)?GOLD:DARK]]){
+   const pts=[];for(let i=0;i<=60;i++){const x=X0+(X1-X0)*i/60,h=f===null?TP(x):mid(x,f(x));pts.push(V(x,h,s*(hz(x,h)+.06)))}
+   add(new T.TubeGeometry(new T.CatmullRomCurve3(pts),90,f===null?.17:.2,5),c)}
+  if(L>=2){
+   // boordgeschut: onderdek 14, bovendek 11 poorten per zijde; op het bovendek 2 per zijde leeg
+   for(let i=0;i<14;i++){const x=-18.6+i*2.75;port(x,LOW(x),s,true)}
+   for(let i=0;i<11;i++){const x=-17.4+i*3.25;port(x,UP(x),s,i!==1&&i!==2)}
+   // jaagstukken (boeg, gevuld) en hekstukken (spiegel, leeg)
+   rod(V(21.5,LOW(21.5),s*.9),V(24.6,LOW(21.5)+.1,s*.9),.27,.2,0x6b5426);
+   for(const z of[.9,2.2]){box(.2,.8,.85,IRON,-24.1,7.3,s*z);box(.2,.18,1,GOLD,-24.16,7.8,s*z)}
+   // bovendek: 4 drieponders, 3 stormstukken en 1 eenponder per zijde
+   const small=(x,len,r)=>{const y=UP(x)+1.95,z=hz(x,y);rod(V(x,y,s*(z-.6)),V(x,y,s*(z+len)),r,r*.75,0x6b5426);box(.6,.5,.12,IRON,x,y,s*(z+.05))};
+   for(const x of[-9,-5,-1,3])small(x,.8,.19);for(const x of[7,10,-13])small(x,.45,.26);small(14,.7,.12);
+  }
+  if(L>=5){
+  // vergulde beeldjes langs het achterkasteel
+  for(let x=-23;x<=-12;x+=1.2){const y=TP(x)-1;rod(V(x,y-.5,s*(hz(x,y)+.1)),V(x,y+.4,s*(hz(x,y)+.1)),.22,.14,[GOLD,WHITE,GREEN][(x*5|0)%3*-1]||GOLD);ball(.18,GOLD,x,y+.62,s*(hz(x,y)+.12))}
+  // zijgalerij (kwartiergalerij)
+  for(const [x,y,h] of [[-21,11.5,2.6],[-21.5,14.6,2.2]]){const z=hz(x,y);box(4,h,1,RED,x,y,s*(z+.4));box(4.4,.25,1.3,GOLD,x,y+h/2,s*(z+.45));box(4.4,.25,1.3,GOLD,x,y-h/2,s*(z+.45));
+   for(let i=-1;i<=1;i++){box(.6,h*.5,.06,0x1c2733,x+i*1.2,y,s*(z+.93));box(.14,h*.8,.14,GOLD,x+i*1.2+.6,y,s*(z+.95))}
+   add(new T.ConeGeometry(.9,1,4),GOLD,x,y+h/2+.6,s*(z+.4))}
+  }
+  // verschansing voor
+  box(.18,1,.18,GOLD,12,12.3,s*hz(12,11.8));
+  // ankers
+  const ax=18,az=s*(hz(18,8)+.5);rod(V(ax,10,az),V(ax,6.4,az),.15,.15,IRON);rod(V(ax-1.1,7.3,az),V(ax,6.3,az),.16,.16,IRON);rod(V(ax+1.1,7.3,az),V(ax,6.3,az),.16,.16,IRON);box(2,.25,.25,OAK,ax,9.8,az);
+ }
+ // dekken
+ const deck=(a,b,f)=>{const P=[],I=[],N=30,w=x=>Math.max(.1,hz(x,f(x))-.15),lines=[[],[],[],[],[],[],[]];
+  for(let i=0;i<=N;i++){const x=a+(b-a)*i/N,y=f(x);P.push(x,y,-w(x),x,y,w(x));lines.forEach((l,j)=>{const z=(j-3)*.75;l.push(V(x,y+.04,Math.max(-w(x),Math.min(w(x),z))))})}
+  for(let i=0;i<N;i++){const k=i*2;I.push(k,k+1,k+2,k+1,k+3,k+2)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();add(g,DECK);lines.forEach(l=>line(l,0x7d5a34))};
+ const D0=x=>UP(x)+1.45,D1=x=>TP(x)-1.2,D2=x=>TP(x)-1.1;
+ deck(-12,12,D0);deck(-19,-12,D1);deck(-23.8,-19,D2);deck(12,22,x=>UP(x)+2.2);
+ for(const [x,y0,y1] of [[-12,D0(-12),D1(-12)],[-19,D1(-19),D2(-19)],[12,D0(12),UP(12)+2.2]]){const w=hz(x,y1)*2-.2,h=Math.max(.3,y1-y0);box(.25,h,w,PAINT??(L>=1?RED:0x7b4a22),x,y0+h/2,0);box(.35,.2,w,L>=3?GOLD:DARK,x,y0+h,0);box(.1,1.3,1,DARK,x+.16,y0+.65,0)}
+ for(const x of[-5,3])box(2.4,.3,2,DARK,x,D0(x)+.15,0);
+ // sloep
+ const boat=ball(1,OAK,-1,D0(-1)+.8,0);boat.scale.set(3.4,.7,1.2);
+ // spiegel (achtersteven), rijk versierd
+ const sp=new T.Shape(),w=y=>hz(-24,y),H=[4.6,5.5,6.5,8,10,12,14,16,18];
+ sp.moveTo(-w(4.6),4.6);H.forEach(y=>sp.lineTo(-w(y),y));sp.quadraticCurveTo(-2,19.8,0,20.2);sp.quadraticCurveTo(2,19.8,w(18),18);H.slice().reverse().forEach(y=>sp.lineTo(w(y),y));
+ const tr=add(new T.ShapeGeometry(sp),PAINT??(L>=1?RED:0x7b4a22),-24.02,0,0);tr.rotation.y=Math.PI/2;
+ const S=-24.25,fig=(y,z,h,c)=>{rod(V(S,y,z),V(S,y+h,z),h*.2,h*.12,c);ball(h*.17,GOLD,S,y+h*1.18,z);rod(V(S,y+h*.75,z-h*.3),V(S,y+h*.75,z+h*.3),.07,.07,c)};
+ if(L>=5){
+ for(const y of[8,10,12.8,16]){box(.35,.3,w(y)*2,GOLD,S+.1,y,0)}
+ for(const [y,n] of [[10.3,9],[16.2,6]])for(let i=0;i<n;i++)fig(y,(i/(n-1)-.5)*(w(y)*2-1.2),1.3,[GOLD,WHITE,GREEN,BLUE][i%4]);
+ for(const y of[8.6,11.9])for(let i=-2;i<=2;i++){if(y>11&&Math.abs(i)<2)continue;box(.15,1,.8,0x1c2733,S,y,i*1.5);box(.2,.18,1.1,GOLD,S-.02,y+.6,i*1.5)}
+ // rijkswapen met kroon, twee leeuwen
+ box(.3,2.6,2.2,BLUE,S,14.2,0);box(.34,.3,2.2,YEL,S-.02,14.2,0);box(.34,2.6,.3,YEL,S-.02,14.2,0);
+ for(let i=-2;i<=2;i++)add(new T.ConeGeometry(.22,.7,5),GOLD,S,16-.1*Math.abs(i),i*.42);box(.3,.35,2.1,GOLD,S,15.6,0);
+ }
+ const lion=(p,sc,x,y,z)=>{const L=new T.Group();L.position.set(x,y,z);L.scale.setScalar(sc);p.add(L);
+  const b=ball(.6,GOLD,0,0,0,L);b.scale.set(1.9,.9,.8);b.rotation.z=.5;const mane=ball(.72,0xc98a14,.95,.75,0,L);ball(.45,GOLD,1.3,.95,0,L);box(.4,.22,.3,RED,1.65,.75,0,L);
+  for(const k of[-.3,.3]){ball(.13,GOLD,1.25,1.4,k,L);rod(V(.7,.2,k),V(1.8,0,k),.17,.13,GOLD,L);rod(V(-.8,-.4,k),V(-1,-1.3,k),.2,.14,GOLD,L)}
+  rod(V(-1,-.4,0),V(-1.9,.6,0),.1,.1,GOLD,L);ball(.22,0xc98a14,-1.9,.7,0,L);return L};
+ if(L>=5){
+ for(const s of[-1,1]){const l=lion(G,1,S,13.8,s*2.1);l.rotation.y=s*Math.PI/2}
+ // drie lantaarns
+ for(const [z,y] of [[-2.6,19.6],[0,20.9],[2.6,19.6]]){rod(V(-24,y-1.3,z),V(-24.6,y,z),.12,.12,IRON);add(new T.CylinderGeometry(.55,.4,1,6),0xffdc73,-24.6,y+.4,z);add(new T.ConeGeometry(.7,.6,6),GOLD,-24.6,y+1.2,z)}
+ }
+ box(1,7,.3,OAK,-24.6,4,0);
+ // galjoen met 20 Romeinse keizers en de leeuw als boegbeeld
+ rod(V(22,7,0),V(30.5,9.6,0),.55,.35,L>=5?RED:OAK);
+ if(L>=3){
+ for(const s of[-1,1]){rod(V(21,11.4,s*2.4),V(30,11,s*.5),.18,.15,GOLD);rod(V(21.5,9.4,s*2),V(30,9.9,s*.5),.22,.18,RED);
+  for(let i=0;i<10;i++){const x=22+i*.8,z=s*(2.25-i*.19);rod(V(x,9.4+i*.06,z),V(x,11.2-i*.03,z),.2,.13,i%2?WHITE:GOLD);ball(.17,GOLD,x,11.45-i*.03,z)}}
+ const f=lion(G,1.35,31.3,10.4,0);box(.2,.8,.7,BLUE,1.75,-.1,0,f);box(.22,.14,.7,YEL,1.75,-.1,0,f);}
+ // masten, ra's, 10 zeilen, marsen
+ const sail=(x,yt,yb,wt,wb,bulge)=>{const g=new T.PlaneGeometry(1,1,12,8),p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const u=p.getX(i),v=p.getY(i)+.5,y=yb+(yt-yb)*v,wd=wb+(wt-wb)*v;p.setXYZ(i,x+bulge*Math.cos(u*Math.PI)*Math.sin(Math.min(1,v*.9+.1)*Math.PI),y+(v<.01?1.1*Math.cos(u*Math.PI):0),u*wd)}
+  g.computeVertexNormals();add(g,SAIL);for(const u of[-.3,-.1,.1,.3]){const pts=[];for(let j=0;j<=8;j++){const v=j/8,wd=wb+(wt-wb)*v;pts.push(V(x+.05+bulge*Math.cos(u*Math.PI)*Math.sin(Math.min(1,v*.9+.1)*Math.PI),yb+(yt-yb)*v+(j===0?1.1*Math.cos(u*Math.PI):0),u*wd))}line(pts,0xb9a678)}
+  rod(V(x,yt,-wt/2-.8),V(x,yt,wt/2+.8),.22,.22,DARK)};
+ const flag=(x,y,z,len,h)=>{if(L<4)return;const F=new T.Group();F.position.set(x,y,z);G.add(F);
+  // Zweedse vlag met normale verhouding, licht wapperend
+  const part=(w,hh,d,c,cx)=>{const g=new T.BoxGeometry(w,hh,d,16,1,1),p=g.attributes.position;
+   for(let i=0;i<p.count;i++){const u=-(p.getX(i)+cx)/len;p.setZ(i,p.getZ(i)+Math.sin(u*7)*.3*u)}g.computeVertexNormals();add(g,c,cx,0,0,F)};
+  part(len,h,.08,BLUE,-len/2);part(len,h*.2,.14,YEL,-len/2);part(h*.2,h,.14,YEL,-len*.34)};
+ const mast=(x,base,parts,sails,shroud)=>{let y=base;for(const [top,r] of parts){rod(V(x,y-(y>base?2:0),0),V(x+(y>base?.45:0),top,0),r,r*.75,OAK);if(top<parts[parts.length-1][0]){add(new T.CylinderGeometry(r*4,r*3,.5,12),DARK,x,top-.6,0);add(new T.TorusGeometry(r*4,.12,6,20),GOLD,x,top,0).rotation.x=Math.PI/2}y=top}
+  for(const s of sails)sail(x+.9,...s);
+  for(const s of[-1,1]){const top=V(x,parts[0][0]-.5,0),pts=[];for(let i=0;i<6;i++){const bx=x-1-i*1.1;pts.push(V(bx,shroud,s*(hz(bx,shroud)+.15)));line([top,pts[i]])}
+   for(let k=1;k<14;k++){const t=k/14;line([pts[0].clone().lerp(top,t),pts[5].clone().lerp(top,t)])}
+   line([V(x,y-.5,0),V(x-9,shroud,s*hz(x-9,shroud))])}
+  return V(x,y,0)};
+ const main=mast(-3,9.8,[[31,.75],[43,.45],[52.5,.25]],[[29,15,17,19,2],[41,31.5,11,15.5,1.8],[50,43,7,10,1.2]],10.4);
+ const fore=mast(14,11,[[27,.65],[37,.4],[45,.22]],[[25.5,14,14,16,1.8],[35.5,27.5,9,13,1.5],[43,37,5.5,8,1]],11);
+ const miz=mast(-16,12.8,[[27,.45],[37,.25]],[[35,28,5,8,1]],13.5);
+ // bezaan (latijnzeil)
+ const a=V(-9,19,0),b=V(-23,31,0),c=V(-23,19.5,.8),lg=new T.BufferGeometry().setFromPoints([a,b,c]);lg.computeVertexNormals();add(lg,SAIL);rod(a,b,.2,.14,DARK);
+ // boegspriet met blinde en bovenblinde
+ rod(V(19,11.5,0),V(41,22,0),.5,.25,OAK);rod(V(40,21.5,0),V(40,27,0),.18,.12,OAK);
+ sail(36.5,19.2,12,12,11,1);sail(40.3,26.5,22,6,8,.8);
+ for(const [p,q] of [[main,fore],[fore,V(41,22,0)],[miz,main],[V(14,37,0),V(36,19.7,0)],[V(-3,43,0),V(14,27,0)]])line([p,q]);
+ for(const p of[main,fore,miz]){const h=p===main?1.7:1.5,len=p===main?8.3:5.8;rod(p,V(p.x,p.y+3.5,0),.09,.07,OAK);flag(p.x,p.y+3.4-h/2,0,len,h)}
+ rod(V(-24,19,0),V(-29,27,0),.14,.1,OAK);flag(-29,25.6,0,6,3.6);
+ G.updateMatrixWorld(true);const items=[];G.traverse(o=>{if(o.geometry)items.push(o)});
+ const flat=new T.Group();
+ for(const o of items){const g=o.geometry.clone();g.applyMatrix4(o.matrixWorld);const p=g.attributes.position;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),h=Math.max(0,Math.min(15,p.getY(i)-4.5));
+   p.setX(i,x-Math.max(0,Math.min(1,(-12-x)/12))*h*.24+Math.max(0,Math.min(1,(x-14)/9))*h*.2)}
+  if(o.isMesh)g.computeVertexNormals();o.geometry.dispose();flat.add(o.isMesh?new T.Mesh(g,o.material):new T.Line(g,o.material))}
+ return flat;
+}
+function load3D(){
+ if(window.THREE)return Promise.resolve();
+ return new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)});
+}
+function init3D(){
+ const T=window.THREE,el=$('gl'),r=new T.WebGLRenderer({canvas:el,antialias:true});
+ r.setPixelRatio(Math.min(devicePixelRatio||1,2));
+ const sc=new T.Scene();sc.background=new T.Color(0x9fd4f5);
+ sc.add(new T.HemisphereLight(0xffffff,0x4a5a70,.85));const d=new T.DirectionalLight(0xfff2d6,.55);d.position.set(30,60,40);sc.add(d);
+ const turn=new T.Group();sc.add(turn);let ship,shown;
+ const build=L=>{const P=kids&&!full?parseInt(paint.slice(1),16):null,key=L+':'+P;if(key===shown)return;if(ship){turn.remove(ship);ship.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose()})}ship=buildVasa(T,L,P);ship.position.x=-5;turn.add(ship);shown=key};
+ const sea=new T.Mesh(new T.CircleGeometry(400,48),new T.MeshLambertMaterial({color:0x2a7fbf,transparent:true,opacity:.72}));sea.rotation.x=-Math.PI/2;sea.position.y=4.3;sc.add(sea);
+ const cam=new T.PerspectiveCamera(36,1,1,900),v={yaw:.55,zoom:1,up:0};
+ const render=()=>{build(full?5:level);const w=el.clientWidth,h=el.clientHeight;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();
+  const fit=Math.max(100,78/cam.aspect*1.45)/v.zoom,ty=(v.zoom>1?26-Math.min(1,v.zoom-1)*12:26)+v.up;cam.position.set(0,ty+fit*.14,fit);cam.lookAt(0,ty,0);turn.rotation.y=v.yaw;r.render(sc,cam)};
+ const pts=new Map();let gap=0;
+ el.addEventListener('pointerdown',e=>{pts.set(e.pointerId,{x:e.clientX,y:e.clientY});el.setPointerCapture(e.pointerId);gap=0});
+ el.addEventListener('pointermove',e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p.x;if(pts.size===1)v.up=Math.max(-12,Math.min(30,v.up+(e.clientY-p.y)*.12/v.zoom));p.x=e.clientX;p.y=e.clientY;
+  if(pts.size===1)v.yaw+=dx*.012;else{const [a,b]=[...pts.values()],g=Math.hypot(a.x-b.x,a.y-b.y);if(gap)zoom(g/gap);gap=g}render()});
+ ['pointerup','pointercancel'].forEach(n=>el.addEventListener(n,e=>{pts.delete(e.pointerId);gap=0}));
+ const zoom=f=>{v.zoom=Math.max(.8,Math.min(3.5,v.zoom*f));render()};
+ el.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY<0?1.12:.89)},{passive:false});
+ $('zi').onclick=()=>zoom(1.3);$('zo').onclick=()=>zoom(1/1.3);
+ addEventListener('resize',()=>{if($('pop').classList.contains('on'))render()});
+ return {render,v};
+}
+let back2='play',full=false;
+tap($('see'),()=>{drag=false;full=false;shop();back2=state;state='view';key=0;$('pop').classList.add('on');{const r=$('see').getBoundingClientRect(),c=$('cl').style;c.left=r.left+'px';c.top=r.top+'px';c.right='auto';c.width=r.width+'px';c.height=r.height+'px';c.font='700 13px system-ui';c.padding='10px 12px'}$('msg').textContent='3D laden…';
+ load3D().then(()=>{V3=V3||init3D();V3.render();$('msg').textContent='Sleep opzij om te draaien, omhoog/omlaag om te kijken'}).catch(()=>{$('msg').textContent='3D kon niet laden: controleer je internetverbinding.'})});
+// bonusspel (balans aan boord) in een eigen frame; elke 15 s in balans = 1 munt
+const BONUS_B64='PCFET0NUWVBFIGh0bWw+CjxodG1sIGxhbmc9Im5sIj4KPGhlYWQ+CjxtZXRhIGNoYXJzZXQ9InV0Zi04Ij4KPG1ldGEgbmFtZT0idmlld3BvcnQiIGNvbnRlbnQ9IndpZHRoPWRldmljZS13aWR0aCxpbml0aWFsLXNjYWxlPTEsbWF4aW11bS1zY2FsZT0xLHVzZXItc2NhbGFibGU9bm8iPgo8dGl0bGU+VmFzYSDigJMgYm9udXM6IGhvdWQgaGV0IHNjaGlwIGluIGJhbGFuczwvdGl0bGU+CjxzdHlsZT4KKntib3gtc2l6aW5nOmJvcmRlci1ib3g7bWFyZ2luOjA7cGFkZGluZzowfQpodG1sLGJvZHl7aGVpZ2h0OjEwMCU7b3ZlcmZsb3c6aGlkZGVuO2JhY2tncm91bmQ6IzE3MjEyYjtmb250LWZhbWlseTpzeXN0ZW0tdWksc2Fucy1zZXJpZjt0b3VjaC1hY3Rpb246bm9uZTt1c2VyLXNlbGVjdDpub25lOy13ZWJraXQtdXNlci1zZWxlY3Q6bm9uZX0KY2FudmFze2Rpc3BsYXk6YmxvY2s7d2lkdGg6MTAwdnc7aGVpZ2h0OjEwMHZoO2hlaWdodDoxMDBkdmh9CiNjdGx7cG9zaXRpb246Zml4ZWQ7bGVmdDowO3JpZ2h0OjA7Ym90dG9tOjA7cGFkZGluZzoxMHB4IDE0cHggY2FsYygxMnB4ICsgZW52KHNhZmUtYXJlYS1pbnNldC1ib3R0b20pKTtiYWNrZ3JvdW5kOmxpbmVhci1ncmFkaWVudCgjMGIyYTQ0MDAsIzBiMmE0NGU2IDIyJSk7Y29sb3I6I2ZmZjtkaXNwbGF5OmZsZXg7ZmxleC1kaXJlY3Rpb246Y29sdW1uO2dhcDoycHh9CiNjdGwgbGFiZWx7ZGlzcGxheTpmbGV4O2p1c3RpZnktY29udGVudDpzcGFjZS1iZXR3ZWVuO2ZvbnQ6NzAwIDEzcHggc3lzdGVtLXVpO3RleHQtc2hhZG93OjAgMXB4IDNweCAjMDAwO21hcmdpbi10b3A6NHB4fQojY3RsIGxhYmVsIHNwYW57Zm9udC13ZWlnaHQ6NTAwO29wYWNpdHk6Ljg1fQppbnB1dFt0eXBlPXJhbmdlXXstd2Via2l0LWFwcGVhcmFuY2U6bm9uZTthcHBlYXJhbmNlOm5vbmU7d2lkdGg6MTAwJTtoZWlnaHQ6NDRweDtiYWNrZ3JvdW5kOnRyYW5zcGFyZW50O3RvdWNoLWFjdGlvbjpub25lfQppbnB1dFt0eXBlPXJhbmdlXTo6LXdlYmtpdC1zbGlkZXItcnVubmFibGUtdHJhY2t7aGVpZ2h0OjEycHg7Ym9yZGVyLXJhZGl1czo2cHg7YmFja2dyb3VuZDojZmZmZmZmNDA7Ym9yZGVyOjFweCBzb2xpZCAjZmZmNn0KaW5wdXRbdHlwZT1yYW5nZV06Oi1tb3otcmFuZ2UtdHJhY2t7aGVpZ2h0OjEycHg7Ym9yZGVyLXJhZGl1czo2cHg7YmFja2dyb3VuZDojZmZmZmZmNDA7Ym9yZGVyOjFweCBzb2xpZCAjZmZmNn0KaW5wdXRbdHlwZT1yYW5nZV06Oi13ZWJraXQtc2xpZGVyLXRodW1iey13ZWJraXQtYXBwZWFyYW5jZTpub25lO3dpZHRoOjQycHg7aGVpZ2h0OjQycHg7bWFyZ2luLXRvcDotMTZweDtib3JkZXItcmFkaXVzOjUwJTtiYWNrZ3JvdW5kOiNmZmM5Mjc7Ym9yZGVyOjNweCBzb2xpZCAjZmZmO2JveC1zaGFkb3c6MCAycHggNnB4ICMwMDA4fQppbnB1dFt0eXBlPXJhbmdlXTo6LW1vei1yYW5nZS10aHVtYnt3aWR0aDozNnB4O2hlaWdodDozNnB4O2JvcmRlci1yYWRpdXM6NTAlO2JhY2tncm91bmQ6I2ZmYzkyNztib3JkZXI6M3B4IHNvbGlkICNmZmY7Ym94LXNoYWRvdzowIDJweCA2cHggIzAwMDh9CiNibDo6LXdlYmtpdC1zbGlkZXItdGh1bWJ7YmFja2dyb3VuZDojOGU5N2EwfQojYmw6Oi1tb3otcmFuZ2UtdGh1bWJ7YmFja2dyb3VuZDojOGU5N2EwfQojbywjZXtwb3NpdGlvbjpmaXhlZDtpbnNldDowO2Rpc3BsYXk6ZmxleDthbGlnbi1pdGVtczpjZW50ZXI7anVzdGlmeS1jb250ZW50OmNlbnRlcjtiYWNrZ3JvdW5kOiMwMDA5O3BhZGRpbmc6MTZweDt6LWluZGV4OjV9Ci5oe2Rpc3BsYXk6bm9uZSFpbXBvcnRhbnR9CiN4Yntwb3NpdGlvbjpmaXhlZDtyaWdodDo4cHg7dG9wOmNhbGMoMTA0cHggKyBlbnYoc2FmZS1hcmVhLWluc2V0LXRvcCkpO3otaW5kZXg6Nztib3JkZXI6MDtib3JkZXItcmFkaXVzOjEwcHg7YmFja2dyb3VuZDojZWVmM2Y2ZTY7Y29sb3I6IzBiM2Q2Njtmb250OjcwMCAxM3B4IHN5c3RlbS11aTtwYWRkaW5nOjEwcHggMTJweH0KLmN7Ym94LXNoYWRvdzowIDhweCAzMHB4ICMwMDA2O2JhY2tncm91bmQ6I2VlZjhmZjtjb2xvcjojMGIzZDY2O2JvcmRlci1yYWRpdXM6MTRweDtwYWRkaW5nOjIwcHg7bWF4LXdpZHRoOjM0MHB4O3dpZHRoOjEwMCU7dGV4dC1hbGlnbjpjZW50ZXJ9Ci5jIGgxe2ZvbnQtc2l6ZToyMnB4O21hcmdpbi1ib3R0b206MTBweH0KLmMgcHttYXJnaW46NnB4IDA7bGluZS1oZWlnaHQ6MS40fQouc3tkaXNwbGF5OmZsZXg7Z2FwOjEwcHg7dGV4dC1hbGlnbjpsZWZ0O21hcmdpbjo4cHggMDthbGlnbi1pdGVtczpmbGV4LXN0YXJ0O2xpbmUtaGVpZ2h0OjEuMzV9Ci5jIGJ1dHRvbntmb250OjYwMCAxN3B4IHN5c3RlbS11aTtib3JkZXI6MDtib3JkZXItcmFkaXVzOjEwcHg7cGFkZGluZzoxMnB4O3dpZHRoOjEwMCU7bWFyZ2luLXRvcDoxMnB4O2JhY2tncm91bmQ6IzBiNmZiODtjb2xvcjojZmZmfQo8L3N0eWxlPgo8L2hlYWQ+Cjxib2R5Pgo8Y2FudmFzIGlkPSJjdiIgYXJpYS1sYWJlbD0iQm9udXNzcGVsOiBob3VkIGRlIFZhc2EgcmVjaHRvcCBtZXQgZGUgYmVtYW5uaW5nIGVuIGRlIGJhbGxhc3QiPjwvY2FudmFzPgo8ZGl2IGlkPSJjdGwiPgo8bGFiZWw+QmVtYW5uaW5nIDxzcGFuIGlkPSJjbCI+bG9lZiDil4AgJm5ic3A7IOKWtiBsaWo8L3NwYW4+PC9sYWJlbD4KPGlucHV0IGlkPSJjdyIgdHlwZT0icmFuZ2UiIG1pbj0iLTEwMCIgbWF4PSIxMDAiIHZhbHVlPSIwIiBhcmlhLWxhYmVsPSJQb3NpdGllIHZhbiBkZSBiZW1hbm5pbmciPgo8bGFiZWw+QmFsbGFzdCA8c3BhbiBpZD0iYnYiPjUwJTwvc3Bhbj48L2xhYmVsPgo8aW5wdXQgaWQ9ImJsIiB0eXBlPSJyYW5nZSIgbWluPSIwIiBtYXg9IjEwMCIgdmFsdWU9IjUwIiBhcmlhLWxhYmVsPSJIb2V2ZWVsaGVpZCBiYWxsYXN0Ij4KPC9kaXY+CjxidXR0b24gaWQ9InhiIiBjbGFzcz0iaCIgYXJpYS1sYWJlbD0iVGVydWcgbmFhciBkZSB3ZXJmIj7inJUgV2VyZjwvYnV0dG9uPgo8ZGl2IGlkPSJvIj48ZGl2IGNsYXNzPSJjIj4KPGgxPkJvbnVzOiBiYWxhbnMgYWFuIGJvb3JkPC9oMT4KPGRpdiBpZD0iYiI+PC9kaXY+CjxidXR0b24gaWQ9ImdvIj5TdGFydDwvYnV0dG9uPgo8L2Rpdj48L2Rpdj4KPGRpdiBpZD0iZSIgY2xhc3M9ImgiPjxkaXYgY2xhc3M9ImMiPgo8aDEgaWQ9ImV0Ij48L2gxPgo8cCBpZD0iZW0iPjwvcD4KPGJ1dHRvbiBpZD0iYWdhaW4iPk9wbmlldXc8L2J1dHRvbj4KPC9kaXY+PC9kaXY+CjxzY3JpcHQ+CmNvbnN0IGN2PWRvY3VtZW50LmdldEVsZW1lbnRCeUlkKCdjdicpLGc9Y3YuZ2V0Q29udGV4dCgnMmQnKSwkPWlkPT5kb2N1bWVudC5nZXRFbGVtZW50QnlJZChpZCk7CmNvbnN0IGJhbGxTdmc9Jzxzdmcgd2lkdGg9IjEwIiBoZWlnaHQ9IjEwIiB2aWV3Qm94PSIwIDAgMjIgMjIiIHN0eWxlPSJmbGV4Om5vbmU7bWFyZ2luLXRvcDouNDJlbSIgYXJpYS1oaWRkZW49InRydWUiPjxkZWZzPjxyYWRpYWxHcmFkaWVudCBpZD0ia2siIGN4PSIuMzQiIGN5PSIuMyIgcj0iLjc1Ij48c3RvcCBvZmZzZXQ9IjAiIHN0b3AtY29sb3I9IiNhOWIwYjgiLz48c3RvcCBvZmZzZXQ9Ii4zNSIgc3RvcC1jb2xvcj0iIzRhNTA1OCIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzEwMTIxNCIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPjxjaXJjbGUgY3g9IjExIiBjeT0iMTEiIHI9IjEwIiBmaWxsPSJ1cmwoI2trKSIvPjwvc3ZnPic7CmNvbnN0IHN0ZXA9dD0+YDxkaXYgY2xhc3M9InMiPiR7YmFsbFN2Z308c3Bhbj4ke3R9PC9zcGFuPjwvZGl2PmA7CiQoJ2InKS5pbm5lckhUTUw9c3RlcCgnSmUga2lqa3QgdmFuYWYgZGUgYWNodGVyc3RldmVuIG92ZXIgaGV0IGRlayBuYWFyIHZvcmVuLiBEZSB3aW5kIGRydWt0IGhldCBzY2hpcCBvcHppai4nKSsKIHN0ZXAoJ1ZlcnNjaHVpZiBkZSBiZW1hbm5pbmcgbWV0IGRlIGJvdmVuc3RlIHNjaHVpZmJhbGsgbmFhciBkZSA8Yj53aW5ka2FudDwvYj4gKGxvZWYpIG9tIGhldCBzY2hpcCByZWNodCB0ZSBob3VkZW4uJykrCiBzdGVwKCdaYWt0IGRlIGxhZ2UgcmFuZCB2YW4gZGUgb25kZXJzdGUga2Fub25zZ2F0ZW4gb25kZXIgd2F0ZXIsIGRhbiBsb29wdCBoZXQgc2NoaXAgdm9sIGVuIHppbmt0IGhldC4nKSsKIHN0ZXAoJ0Vsa2UgPGI+MTUgc2Vjb25kZW48L2I+IGluIGJhbGFucyBsZXZlcnQgPGI+MSBtdW50PC9iPiBvcCB2b29yIGplIHNjaGlwLicpKwogc3RlcCgnTWV0IGRlIGJhbGxhc3Qgc3RlbCBqZSBkZSBzdGFiaWxpdGVpdCBhZjogPGI+dGUgbGljaHQ8L2I+IGVuIGhldCBzY2hpcCBpcyBpbnN0YWJpZWwsIDxiPnRlIHp3YWFyPC9iPiBlbiBoZXQgbGlndCB0ZSBkaWVwLicpOwoKLy8gLS0tLSBpbnN0ZWxsaW5nZW4gLS0tLQpjb25zdCBUPXsKIGNyZXdTcGVlZDoxLjMsICAgICAgLy8gZ2Vub3JtZWVyZGUgcG9zaXRpZXMgcGVyIHNlY29uZGUKIGNyZXdUb3JxdWU6MS4wNSwgICAgIC8vIGRyYWFpbW9tZW50IHZhbiBkZSBiZW1hbm5pbmcgYmlqIHZvbGxlIHVpdHNsYWcKIGRhbXA6Mi4wLAoga0Jhc2U6LjMsa0JhbDo1LjMsICAgLy8gc3RhYmlsaXRlaXQgPSBrQmFzZSArIGtCYWwqYmFsbGFzdAogaW5lcnRpYUJhc2U6LjYsaW5lcnRpYUJhbDoxLAogdmFuaXNoQmFzZTouMix2YW5pc2hCYWw6Ljk1LCAvLyBob2VrIChyYWQpIHdhYXJuYSBoZXQgc2NoaXAga2Fwc2Vpc3QKIHBvcnRCYXNlOi4zMCxwb3J0QmFsOi4yOSwgICAgLy8gaG9vZ3RlIG9uZGVyc3RlIGthbm9uc2dhdGVuIGJvdmVuIHdhdGVyIChicmVlZHRlLWVlbmhlZGVuKQogZmxvb2RSYXRlOjIsZHJhaW46LjA4LHdhdGVyVGlsdDouOSx3YXRlckxvc3M6LjQsd2F0ZXJQb3J0Oi4xMgp9OwpsZXQgc3RhdGU9J21lbnUnLHRoPTAsb209MCxjcmV3PTAsdGFyZ2V0PTAsYmFsPS41LHc9MCx0PTAsYmVzdD0wLHdpbmQ9e2RpcjoxLGRpckY6MSx0aW1lcjoxNCxidXJzdDowLHBoOltNYXRoLnJhbmRvbSgpKjYsTWF0aC5yYW5kb20oKSo2XSxBOi40LGc6MCx0b3JxdWU6MH0sa2V5WD0wLGtleUI9MCxsYXN0V2h5PScnLHNpbmtUPTAsc2lua1NpZGU9MSxwaGFzZT0wLHZlbD0wLHdhcm49MDsKZnVuY3Rpb24gcG9ydHMoKXtyZXR1cm57bTpULnBvcnRCYXNlLVQucG9ydEJhbCpiYWwtVC53YXRlclBvcnQqd319CgpmdW5jdGlvbiByZXNldCgpe3RoPTA7b209MDtjcmV3PTA7dGFyZ2V0PTA7dz0wO3Q9MDtzaW5rVD0wO3dhcm49MDt3aW5kPXtkaXI6TWF0aC5yYW5kb20oKTwuNT8tMToxLGRpckY6MCx0aW1lcjpybmQoOSwxNSksYnVyc3Q6MCxwaDpbTWF0aC5yYW5kb20oKSo2LE1hdGgucmFuZG9tKCkqNl0sQTouNCxnOjAsdG9ycXVlOjB9O3dpbmQuZGlyRj13aW5kLmRpciouMzsKICQoJ2N3JykudmFsdWU9MDt0YXJnZXQ9MH0KZnVuY3Rpb24gcm5kKGEsYil7cmV0dXJuIGErTWF0aC5yYW5kb20oKSooYi1hKX0KCmZ1bmN0aW9uIHBoeXNpY3MoZHQpewogLy8gd2luZAogdCs9ZHQ7d2luZC5BPU1hdGgubWluKC44NSwuMzUrdCouMDA2KTsKIHdpbmQudGltZXItPWR0O2lmKHdpbmQudGltZXI8PTApe3dpbmQuZGlyPS13aW5kLmRpcjt3aW5kLnRpbWVyPXJuZCg5LDE3KX0KIHdpbmQuZGlyRis9KHdpbmQuZGlyLXdpbmQuZGlyRikqTWF0aC5taW4oMSxkdCouNTUpOwogaWYod2luZC5idXJzdD4wKXdpbmQuYnVyc3QtPWR0O2Vsc2UgaWYoTWF0aC5yYW5kb20oKTxkdCouMDgqKC41K3QvODApKXdpbmQuYnVyc3Q9MS42Owogd2luZC5nPS42MisuMipNYXRoLnNpbih0Ki43K3dpbmQucGhbMF0pKy4xKk1hdGguc2luKHQqMS45K3dpbmQucGhbMV0pKy4xKk1hdGguc2luKHQqMy4zK3dpbmQucGhbMF0qMikrKHdpbmQuYnVyc3Q+MD8uMjgqTWF0aC5zaW4oTWF0aC5taW4oMSx3aW5kLmJ1cnN0LzEuNikqTWF0aC5QSSk6MCk7CiB3aW5kLnRvcnF1ZT13aW5kLkEqd2luZC5nKndpbmQuZGlyRioxLjU0NTsKIC8vIGJlbWFubmluZyBsb29wdCBuYWFyIGRlIHNjaHVpZmJhbGsKIGNvbnN0IGR4PXRhcmdldC1jcmV3LG12PU1hdGgubWF4KC1ULmNyZXdTcGVlZCpkdCxNYXRoLm1pbihULmNyZXdTcGVlZCpkdCxkeCkpO2NyZXcrPW12O3ZlbD1tdi9kdDsKIC8vIGJhbGxhc3Q6IHN0YWJpbGl0ZWl0LCB0cmFhZ2hlaWQsIGthbnRlbGluZwogY29uc3QgSz0oVC5rQmFzZStULmtCYWwqYmFsKSooMS1ULndhdGVyTG9zcyp3KSxJPVQuaW5lcnRpYUJhc2UrVC5pbmVydGlhQmFsKmJhbCx0aHY9VC52YW5pc2hCYXNlK1QudmFuaXNoQmFsKmJhbDsKIGNvbnN0IGd6PUsqTWF0aC5zaW4odGgpKigxLSh0aC90aHYpKih0aC90aHYpKTsKIGNvbnN0IHRxPXdpbmQudG9ycXVlK1QuY3Jld1RvcnF1ZSpjcmV3K01hdGguc2lnbih0aCkqVC53YXRlclRpbHQqdy1nei1ULmRhbXAqb207CiBvbSs9dHEvSSpkdDt0aCs9b20qZHQ7CiAvLyB3YXRlciBkb29yIGRlIG9uZGVyc3RlIGthbm9uc2dhdGVuCiBjb25zdCBzdWI9TWF0aC50YW4oTWF0aC5taW4oMS40NSxNYXRoLmFicyh0aCkpKS1wb3J0cygpLm07CiBpZihzdWI+MCl7dys9KFQuZmxvb2RSYXRlKnN1YisuMDIpKmR0O3dhcm49MX1lbHNle3c9TWF0aC5tYXgoMCx3LVQuZHJhaW4qZHQpO3dhcm49TWF0aC5tYXgoMCx3YXJuLWR0KjIpfQogaWYoTWF0aC5hYnModGgpPjEuMjUpcmV0dXJuJ09tZ2VzbGFnZW4hJzsKIGlmKHc+PTEpcmV0dXJuJ0dlem9ua2VuISc7CiByZXR1cm4gbnVsbDsKfQoKLy8gLS0tLSB0ZWtlbmVuIC0tLS0KbGV0IFcsSCxELGN4LHl2LHliLHBwbSxjdGxIOwpmdW5jdGlvbiByZXNpemUoKXtEPU1hdGgubWluKGRldmljZVBpeGVsUmF0aW98fDEsMik7Vz1pbm5lcldpZHRoO0g9aW5uZXJIZWlnaHQ7Y3Yud2lkdGg9VypEO2N2LmhlaWdodD1IKkQ7CiBjdGxIPSQoJ2N0bCcpLm9mZnNldEhlaWdodDtjeD1XLzI7cHBtPU1hdGgubWluKFcqLjUvMy4xLChILWN0bEgpKi4xKTt5Yj1ILWN0bEgrODt5dj15Yi0zLjYqcHBtfQphZGRFdmVudExpc3RlbmVyKCdyZXNpemUnLHJlc2l6ZSk7cmVzaXplKCk7CmNvbnN0IENBTT0zLjYsWkw9MzY7CmNvbnN0IHdkPXo9Pno8MjQ/MzozLSh6LTI0KSooMi8oWkwtMjQpKTsKZnVuY3Rpb24gUChYLFkseil7Y29uc3Qgcz0xLygxK3ovOCk7cmV0dXJuW2N4K1gqcHBtKnMseXYrKENBTS1ZKSpwcG0qc119CmZ1bmN0aW9uIHBvbHkocHRzLGZpbGwsc3Ryb2tlLGx3KXtnLmJlZ2luUGF0aCgpO3B0cy5mb3JFYWNoKChwLGkpPT5pP2cubGluZVRvKHBbMF0scFsxXSk6Zy5tb3ZlVG8ocFswXSxwWzFdKSk7Zy5jbG9zZVBhdGgoKTtpZihmaWxsKXtnLmZpbGxTdHlsZT1maWxsO2cuZmlsbCgpfWlmKHN0cm9rZSl7Zy5zdHJva2VTdHlsZT1zdHJva2U7Zy5saW5lV2lkdGg9bHd8fDE7Zy5zdHJva2UoKX19CmZ1bmN0aW9uIGxpbmUoYSxiLGNvbCxsdyl7Zy5zdHJva2VTdHlsZT1jb2w7Zy5saW5lV2lkdGg9bHc7Zy5iZWdpblBhdGgoKTtnLm1vdmVUbyhhWzBdLGFbMV0pO2cubGluZVRvKGJbMF0sYlsxXSk7Zy5zdHJva2UoKX0KY29uc3QgU0g9WycjYzAzOTJiJywnIzJjNmZiMCcsJyNkOGEwMzInLCcjNGY3YTNhJywnIzhlNDRhZCcsJyNkMzU0MDAnLCcjMmU4YjhiJ107CgpmdW5jdGlvbiBzZWEoY2xvY2spewogZy5zYXZlKCk7Zy50cmFuc2xhdGUoY3gseXYpO2cucm90YXRlKC10aCk7CiBjb25zdCBSPU1hdGgubWF4KFcsSCkqMS42OwogbGV0IGdyPWcuY3JlYXRlTGluZWFyR3JhZGllbnQoMCwtSCwwLDApO2dyLmFkZENvbG9yU3RvcCgwLCcjNmZiNmU4Jyk7Z3IuYWRkQ29sb3JTdG9wKDEsJyNjZmU5ZjYnKTtnLmZpbGxTdHlsZT1ncjtnLmZpbGxSZWN0KC1SLC1SLDIqUixSKTsKIGdyPWcuY3JlYXRlTGluZWFyR3JhZGllbnQoMCwwLDAsSCk7Z3IuYWRkQ29sb3JTdG9wKDAsJyM1ZmE4ZDgnKTtnci5hZGRDb2xvclN0b3AoMSwnIzEyNTA3ZicpO2cuZmlsbFN0eWxlPWdyO2cuZmlsbFJlY3QoLVIsMCwyKlIsUik7CiBnLnN0cm9rZVN0eWxlPScjZmZmZmZmNjYnO2cubGluZVdpZHRoPTEuNTsKIGZvcihsZXQgaT0xO2k8MjY7aSsrKXtjb25zdCB5PU1hdGgucG93KGksMS43KSoxLjYsbj0zK2k7Zm9yKGxldCBqPS1uO2o8PW47aisrKXtjb25zdCB4PShqKihXLyhuKi44KSkrKGkqNTMrY2xvY2sqKDgraSozKSklKFcqMS4yKSk7Y29uc3QgeHg9KCh4JShXKjIpKStXKjIpJShXKjIpLVc7Zy5iZWdpblBhdGgoKTtnLm1vdmVUbyh4eCx5KTtnLnF1YWRyYXRpY0N1cnZlVG8oeHgrNytpLHktMi1pKi4xMix4eCsxNitpKjIseSk7Zy5zdHJva2UoKX19CiBnLnJlc3RvcmUoKTsKfQpmdW5jdGlvbiBkcmF3U2hpcFNjZW5lKGNsb2NrKXsKIGNvbnN0IGRpckY9d2luZC5kaXJGLGd1c3Q9d2luZC5nKndpbmQuQTsKIC8vIGRlawogY29uc3QgTD1bXSxScj1bXTtmb3IobGV0IHo9MDt6PD1aTDt6Kyspe0wucHVzaChQKC13ZCh6KSwwLHopKTtSci5wdXNoKFAod2QoeiksMCx6KSl9CiBwb2x5KEwuY29uY2F0KFJyLnJldmVyc2UoKSksJyNiNDhhNTcnKTsKIGZvcihsZXQgej0xLjI7ejxaTDt6Kz0xLjIpbGluZShQKC13ZCh6KSwwLHopLFAod2QoeiksMCx6KSwnIzhjNjQzNmFhJywxKTsKIGZvcihsZXQgWD0tMjtYPD0yO1grKyl7Zy5zdHJva2VTdHlsZT0nIzhjNjQzNmFhJztnLmxpbmVXaWR0aD0xO2cuYmVnaW5QYXRoKCk7Zm9yKGxldCB6PTA7ejw9Wkw7eis9MilnLmxpbmVUbyguLi5QKFgqd2QoeikvMywwLHopKTtnLnN0cm9rZSgpfQogLy8gbHVpawogcG9seShbUCgtLjksLjA1LDEzKSxQKC45LC4wNSwxMyksUCguOSwuMDUsMTUuNCksUCgtLjksLjA1LDE1LjQpXSwnIzVhM2EyMCcsJyMyZTFkMTAnLDEpOwogLy8gdmVyc2NoYW5zaW5nCiBmb3IoY29uc3Qgc2cgb2ZbLTEsMV0pewogIGNvbnN0IGE9W10sYj1bXTtmb3IobGV0IHo9MDt6PD1aTDt6Kyspe2EucHVzaChQKHNnKndkKHopLDAseikpO2IucHVzaChQKHNnKndkKHopLDEuMSx6KSl9CiAgcG9seShhLmNvbmNhdChiLnJldmVyc2UoKSksJyM3YjJhMWUnKTsKICBnLnN0cm9rZVN0eWxlPScjZTBiMjRhJztnLmxpbmVXaWR0aD1NYXRoLm1heCgxLC4xMipwcG0pO2cuYmVnaW5QYXRoKCk7Zm9yKGxldCB6PTA7ejw9Wkw7eisrKWcubGluZVRvKC4uLlAoc2cqd2QoeiksMS4xLHopKTtnLnN0cm9rZSgpOwogIGZvcihjb25zdCB6IG9mWzQsOSwxNCwxOSwyNF0pe2NvbnN0IHAwPVAoc2cqd2QoeiksLjMseikscDE9UChzZyp3ZCh6KSwuNzUseisxLjMpO2cuZmlsbFN0eWxlPScjMWQxZDFkJztnLmZpbGxSZWN0KE1hdGgubWluKHAwWzBdLHAxWzBdKSxNYXRoLm1pbihwMFsxXSxwMVsxXSksTWF0aC5hYnMocDFbMF0tcDBbMF0pKzMsTWF0aC5hYnMocDFbMV0tcDBbMV0pKTsKICAgY29uc3QgcT1QKHNnKih3ZCh6KS0uMzUpLC41LHorLjcpLHM9MS8oMSt6LzgpO2cuZmlsbFN0eWxlPScjMmEyYTJhJztnLmJlZ2luUGF0aCgpO2cuYXJjKHFbMF0scVsxXSwuMTcqcHBtKnMsMCw3KTtnLmZpbGwoKX0KIH0KIC8vIG1hc3RlbiBlbiB6ZWlsZW4sIHZhbiB2ZXIgbmFhciBkaWNodGJpagogY29uc3QgbWFzdHM9W1syOSwxMi41LDMuM10sWzE5LDE1LDMuOF0sWzEwLDEyLDMuM11dOwogZm9yKGNvbnN0W3osaCxod11vZiBtYXN0cyl7CiAgY29uc3Qgcz0xLygxK3ovOCksYmFzZT1QKDAsMCx6KSx0b3A9UCgwLGgseik7CiAgLy8gd2FudAogIGZvcihjb25zdCBzZyBvZlstMSwxXSlmb3IoY29uc3QgZHogb2ZbLTEsMV0pe2cuc3Ryb2tlU3R5bGU9JyMxZDFkMWRhYSc7Zy5saW5lV2lkdGg9MTtnLmJlZ2luUGF0aCgpO2cubW92ZVRvKC4uLlAoMCxoKi42Mix6KSk7Zy5saW5lVG8oLi4uUChzZyp3ZCh6KSwxLjEseitkeioxLjEpKTtnLnN0cm9rZSgpfQogIGxpbmUoYmFzZSx0b3AsJyM0YTMwMjAnLE1hdGgubWF4KDIsLjMqcHBtKnMpKTsKICBjb25zdCBzYWlscz1bWzMuMixoKi42Mixod10sW2gqLjY0Ky40LGgqLjg4LGh3Ki43OF1dOwogIGZvcihjb25zdFt5MCx5MSxoYWxmXW9mIHNhaWxzKXsKICAgY29uc3QgYng9ZGlyRipndXN0Ki45OwogICBjb25zdCBhPVAoLWhhbGYseTAseiksYj1QKGhhbGYseTAseiksYz1QKGhhbGYqLjg4LHkxLHopLGQ9UCgtaGFsZiouODgseTEseiksbWlkPVAoYngsKHkwK3kxKS8yLHorLjQrTWF0aC5hYnMoYngpKi42KTsKICAgZy5iZWdpblBhdGgoKTtnLm1vdmVUbyhhWzBdLGFbMV0pO2cubGluZVRvKGJbMF0sYlsxXSk7Zy5xdWFkcmF0aWNDdXJ2ZVRvKG1pZFswXStoYWxmKnBwbSpzKi40LG1pZFsxXSxjWzBdLGNbMV0pO2cubGluZVRvKGRbMF0sZFsxXSk7Zy5xdWFkcmF0aWNDdXJ2ZVRvKG1pZFswXS1oYWxmKnBwbSpzKi40LG1pZFsxXSxhWzBdLGFbMV0pO2cuY2xvc2VQYXRoKCk7CiAgIGcuZmlsbFN0eWxlPScjZTlkY2I4JztnLmZpbGwoKTtnLnN0cm9rZVN0eWxlPScjOWM4YTVjJztnLmxpbmVXaWR0aD0xO2cuc3Ryb2tlKCk7CiAgIGxpbmUoUCgtaGFsZiouOTUseTErLjA1LHopLFAoaGFsZiouOTUseTErLjA1LHopLCcjM2EyNjE1JyxNYXRoLm1heCgxLjUsLjEzKnBwbSpzKSk7CiAgfQogIC8vIHZsYWcKICBjb25zdCBmMD1QKDAsaCsuMix6KSxmMT1QKGRpckYqKDEuMytndXN0KSxoKy4yLS4xNSx6Ky4yKSxmMj1QKGRpckYqKDEuMytndXN0KSxoKy4yKy41NSx6Ky4yKTsKICBwb2x5KFtmMCxmMSxmMl0sJyMwMDZhYTcnLCcjZmVjYzAyJywxLjIpOwogfQogLy8gYm9lZ3NwcmlldAogbGluZShQKDAsMS4xLFpMLTIpLFAoMCwyLjgsWkwrOSksJyM0YTMwMjAnLE1hdGgubWF4KDEuNSwuMipwcG0vICgxK1pMLzgpKSk7CiAvLyBiZW1hbm5pbmcKIGNvbnN0IE49NyxsaXN0PVtdOwogZm9yKGxldCBpPTA7aTxOO2krKylsaXN0LnB1c2goe1g6Y3JldyoyLjIrKGktMykqLjMrTWF0aC5zaW4oaSoyLjEpKi4xMix6OjIuNisoaSUzKSoxLjA1KygoaSo1KSUzKSouMixjOlNIW2ldfSk7CiBsaXN0LnNvcnQoKHAscSk9PnEuei1wLnopOwogY29uc3QgbW92aW5nPU1hdGguYWJzKHZlbCk+LjA4LGRpcnY9TWF0aC5zaWduKHZlbHx8MSk7CiBsaXN0LmZvckVhY2goKG0saSk9PnsKICBjb25zdCBzPTEvKDErbS56LzgpLGs9cHBtKnMsW3gseV09UChtLlgsMCxtLnopLHBoPXBoYXNlKigxK2kqLjA3KStpOwogIGNvbnN0IGx3PS4yKmssSDE9MS43NSprOwogIGcubGluZUNhcD0ncm91bmQnOwogIGcuZmlsbFN0eWxlPScjMDAwMyc7Zy5iZWdpblBhdGgoKTtnLmVsbGlwc2UoeCx5LC40KmssLjEqaywwLDAsNyk7Zy5maWxsKCk7CiAgaWYobW92aW5nKXsKICAgY29uc3Qgc3c9TWF0aC5zaW4ocGgqOSksbGVhbj1kaXJ2Ki4xOCprOwogICBsaW5lKFt4LHktLjg1KmtdLFt4K2RpcnYqLjM1Kmsqc3cseS0uMDUqayooc3c+MD8xOjApLTBdLCcjMmExZjE4Jyxsdyk7CiAgIGxpbmUoW3gseS0uODUqa10sW3gtZGlydiouMzUqaypzdyx5LS4wNSprKihzdzwwPzE6MCldLCcjMmExZjE4Jyxsdyk7CiAgIGxpbmUoW3gseS0uODUqa10sW3grbGVhbix5LTEuNDUqa10sbS5jLC41KmspOwogICBsaW5lKFt4K2xlYW4seS0xLjM1KmtdLFt4K2xlYW4rZGlydiouNDUqayotc3cseS0xLjAqa10sJyNlOGI4OTAnLC4xNCprKTsKICAgZy5maWxsU3R5bGU9JyNlOGI4OTAnO2cuYmVnaW5QYXRoKCk7Zy5hcmMoeCtsZWFuKjEuMitkaXJ2Ki4wNSprLHktMS42MiprLC4yKmssMCw3KTtnLmZpbGwoKTsKICAgZy5maWxsU3R5bGU9JyMyYjJiMmInO2cuZmlsbFJlY3QoeCtsZWFuKjEuMi0uMjIqayx5LTEuODYqaywuNDQqaywuMTMqayk7CiAgfWVsc2V7CiAgIGxpbmUoW3gtLjE0KmsseS0uODUqa10sW3gtLjE0KmsseV0sJyMyYTFmMTgnLGx3KTtsaW5lKFt4Ky4xNCprLHktLjg1KmtdLFt4Ky4xNCprLHldLCcjMmExZjE4Jyxsdyk7CiAgIGxpbmUoW3gseS0uODUqa10sW3gseS0xLjQ1KmtdLG0uYywuNTgqayk7CiAgIGxpbmUoW3gtLjMqayx5LTEuNCprXSxbeC0uMzQqayx5LS45NSprXSxtLmMsLjE1KmspO2xpbmUoW3grLjMqayx5LTEuNCprXSxbeCsuMzQqayx5LS45NSprXSxtLmMsLjE1KmspOwogICBnLmZpbGxTdHlsZT0nI2U4Yjg5MCc7Zy5iZWdpblBhdGgoKTtnLmFyYyh4LHktMS42MiprLC4yKmssMCw3KTtnLmZpbGwoKTsKICAgZy5maWxsU3R5bGU9JyMyYjJiMmInO2cuZmlsbFJlY3QoeC0uMjIqayx5LTEuODYqaywuNDQqaywuMTMqayk7CiAgfQogfSk7Cn0KZnVuY3Rpb24gaGVsbSgpeyAvLyByb2Vyd2llbCBvcCBkZSB2b29yZ3JvbmQ6IGplIGtpamt0IHZhbmFmIGhldCBhY2h0ZXJkZWsgb3ZlciBoZXQgd2llbCBuYWFyIHZvcmVuCiBjb25zdCBSPU1hdGgubWluKFcqLjI3LEgqLjE0KSx5PXliK1IqLjQ7CiBnLnNhdmUoKTtnLnRyYW5zbGF0ZShjeCx5KTsKIGcuZmlsbFN0eWxlPScjMDAwMDAwNDAnO2cuYmVnaW5QYXRoKCk7Zy5lbGxpcHNlKDAsUiouNTUsUioxLjA1LFIqLjI4LDAsMCw3KTtnLmZpbGwoKTsKIGcuZmlsbFN0eWxlPScjMmUxZDEwJztnLmZpbGxSZWN0KC1SKi4xMyxSKi4xLFIqLjI2LFIqMS42KTsKIGcucm90YXRlKHRoKjIuMitNYXRoLnNpbihwZXJmb3JtYW5jZS5ub3coKS8xNTAwKSouMDQpOwogZy5saW5lQ2FwPSdyb3VuZCc7CiBmb3IobGV0IGk9MDtpPDg7aSsrKXtnLnNhdmUoKTtnLnJvdGF0ZShpKk1hdGguUEkvNCk7CiAgZy5maWxsU3R5bGU9JyM1YTNhMjAnO2cuc3Ryb2tlU3R5bGU9JyMxZDExMDknO2cubGluZVdpZHRoPTEuMjsKICBnLmJlZ2luUGF0aCgpO2cucmVjdCgtUiouMDQ1LC1SKjEuMSxSKi4wOSxSKjEuMSk7Zy5maWxsKCk7Zy5zdHJva2UoKTsKICBnLmJlZ2luUGF0aCgpO2cuYXJjKDAsLVIqMS4yLFIqLjA4NSwwLDcpO2cuZmlsbCgpO2cuc3Ryb2tlKCk7CiAgZy5maWxsU3R5bGU9JyM3YjRhMjInO2cuYmVnaW5QYXRoKCk7Zy5hcmMoLVIqLjAyLC1SKjEuMjIsUiouMDMsMCw3KTtnLmZpbGwoKTsKICBnLnJlc3RvcmUoKX0KIGcuc3Ryb2tlU3R5bGU9JyMxZDExMDknO2cubGluZVdpZHRoPVIqLjE1O2cuYmVnaW5QYXRoKCk7Zy5hcmMoMCwwLFIqLjk2LDAsNyk7Zy5zdHJva2UoKTsKIGcuc3Ryb2tlU3R5bGU9JyM0YTJlMTgnO2cubGluZVdpZHRoPVIqLjEyO2cuYmVnaW5QYXRoKCk7Zy5hcmMoMCwwLFIqLjk2LDAsNyk7Zy5zdHJva2UoKTsKIGcuc3Ryb2tlU3R5bGU9JyM3YjRhMjInO2cubGluZVdpZHRoPVIqLjAzNTtnLmJlZ2luUGF0aCgpO2cuYXJjKDAsMCxSKi45OSwzLjYsNS4yKTtnLnN0cm9rZSgpOwogZy5zdHJva2VTdHlsZT0nIzRhMmUxOCc7Zy5saW5lV2lkdGg9UiouMDc7Zy5iZWdpblBhdGgoKTtnLmFyYygwLDAsUiouNCwwLDcpO2cuc3Ryb2tlKCk7CiBnLmZpbGxTdHlsZT0nI2Q5YTkzYSc7Zy5zdHJva2VTdHlsZT0nIzdhNWExNCc7Zy5saW5lV2lkdGg9MjtnLmJlZ2luUGF0aCgpO2cuYXJjKDAsMCxSKi4xNywwLDcpO2cuZmlsbCgpO2cuc3Ryb2tlKCk7CiBnLmZpbGxTdHlsZT0nI2YzZDc4MCc7Zy5iZWdpblBhdGgoKTtnLmFyYygtUiouMDQsLVIqLjA0LFIqLjA2LDAsNyk7Zy5maWxsKCk7CiBnLnJlc3RvcmUoKTsKfQpmdW5jdGlvbiBkcmF3U2VjdGlvbih4MCx5MCx1KXsKIC8vIGRvb3JzbmVkZSB2YW4gZGUgcm9tcDogZHJhYWl0IG1lZSBtZXQgZGUgaGVsbGluZywgd2F0ZXJsaWpuIGJsaWpmdCByZWNodAogY29uc3QgaHc9MSxtPXBvcnRzKCkubSxmYmQ9bSsuOTUsZGs9LjU1Ky40NSpiYWw7CiBnLnNhdmUoKTtnLnRyYW5zbGF0ZSh4MCx5MCk7Zy5zY2FsZSh1LHUpOwogZy5maWxsU3R5bGU9JyMwYjJhNDRjYyc7Zy5iZWdpblBhdGgoKTtnLnJvdW5kUmVjdCgtMS41NSwtMS43LDMuMSwzLjM1LC4xMik7Zy5maWxsKCk7CiBnLnNhdmUoKTtnLnJvdGF0ZSh0aCk7CiBjb25zdCBodWxsPSgpPT57Zy5iZWdpblBhdGgoKTtnLm1vdmVUbygtaHcsLWZiZCk7Zy5saW5lVG8oLWh3Ki45NywwKTtnLmJlemllckN1cnZlVG8oLS45LGRrKi44LC0uNDUsZGssMCxkayk7Zy5iZXppZXJDdXJ2ZVRvKC40NSxkaywuOSxkayouOCxodyouOTcsMCk7Zy5saW5lVG8oaHcsLWZiZCk7Zy5jbG9zZVBhdGgoKX07CiBodWxsKCk7Zy5maWxsU3R5bGU9JyM4ZTFmMTcnO2cuZmlsbCgpO2cubGluZVdpZHRoPS4wNDtnLnN0cm9rZVN0eWxlPScjZTBiMjRhJztnLnN0cm9rZSgpOwogZy5zYXZlKCk7aHVsbCgpO2cuY2xpcCgpOwogZy5maWxsU3R5bGU9JyM0YTkwYzgnO2cuZmlsbFJlY3QoLTIsZGstdyoxLjUsNCwzKTsKIGcuZmlsbFN0eWxlPScjNmI3MTc4JztnLmJlZ2luUGF0aCgpO2cucm91bmRSZWN0KC0uNSxkay0uMS1iYWwqLjM1LDEsYmFsKi4zNSsuMSwuMDQpO2cuZmlsbCgpOwogZy5yZXN0b3JlKCk7CiAvLyBkZWsgZW4gb25kZXJzdGUga2Fub25zZ2F0ZW4KIGcuZmlsbFN0eWxlPScjZTBiMjRhJztnLmZpbGxSZWN0KC1odywtZmJkLS4wNCwyKmh3LC4wNik7CiBmb3IoY29uc3Qgc2cgb2ZbLTEsMV0pewogIGNvbnN0IHB4PXNnKmh3LHB5PS1tLHl3PXB4Kk1hdGguc2luKHRoKStweSpNYXRoLmNvcyh0aCksdW5kZXI9eXc+MDsKICBnLmZpbGxTdHlsZT11bmRlcj8nI2ZmM2IyZic6JyMxYjFiMWInO2cuZmlsbFJlY3QocHgtKHNnPjA/LjAyOi4xNikscHktLjA3LC4xOCwuMTQpOwogIGcuZmlsbFN0eWxlPScjMmExYTEwJztnLmZpbGxSZWN0KHB4LShzZz4wPy4wMjouMTYpLHB5LS4wNy0uNTUsLjE4LC4xNCk7CiB9CiBnLnJlc3RvcmUoKTsKIGcuZmlsbFN0eWxlPScjNGE5MGM4NjYnO2cuZmlsbFJlY3QoLTEuNTUsMCwzLjEsMS42NSk7CiBnLnN0cm9rZVN0eWxlPScjYmZlNGZmJztnLmxpbmVXaWR0aD0uMDQ7Zy5iZWdpblBhdGgoKTtnLm1vdmVUbygtMS41NSwwKTtnLmxpbmVUbygxLjU1LDApO2cuc3Ryb2tlKCk7CiBnLnJlc3RvcmUoKTsKIC8vIHdhdGVybWV0ZXIKIGcuc2F2ZSgpO2cudHJhbnNsYXRlKHgwLHkwKzEuNzgqdSk7CiBnLmZpbGxTdHlsZT0nIzBiMmE0NGNjJztnLmZpbGxSZWN0KC0xLjU1KnUsMCwzLjEqdSwuMjgqdSk7CiBnLmZpbGxTdHlsZT13Pi42PycjZmYzYjJmJzonIzRhOTBjOCc7Zy5maWxsUmVjdCgtMS41KnUsLjA1KnUsTWF0aC5taW4oMSx3KSozKnUsLjE4KnUpOwogZy5yZXN0b3JlKCk7Cn0KZnVuY3Rpb24gZHJhdygpewogZy5zZXRUcmFuc2Zvcm0oRCwwLDAsRCwwLDApO2NvbnN0IGNsb2NrPXBlcmZvcm1hbmNlLm5vdygpLzEwMDA7CiBzZWEoY2xvY2spO2RyYXdTaGlwU2NlbmUoY2xvY2spO2hlbG0oKTsKIC8vIHdpbmRzdHJlcGVuCiBjb25zdCBzdD1NYXRoLmFicyh3aW5kLmRpckYpKndpbmQuQSp3aW5kLmc7CiBnLnN0cm9rZVN0eWxlPWByZ2JhKDI1NSwyNTUsMjU1LCR7TWF0aC5taW4oLjk1LC4xMitzdCoxLjEpfSlgO2cubGluZVdpZHRoPTIuNzsKIGZvcihsZXQgaT0wO2k8MTQ7aSsrKXtjb25zdCBzcD0yNjAqKC41K3N0KSx4PSgoaSo5NytjbG9jaypzcCpNYXRoLnNpZ24od2luZC5kaXJGKSklKFcrODApK1crODApJShXKzgwKS00MCx5PTcwKyhpKjEzNyklKEgqLjU1KTtnLmJlZ2luUGF0aCgpO2cubW92ZVRvKHgseSk7Zy5xdWFkcmF0aWNDdXJ2ZVRvKHgrMjQseS02LHgrNTAseSk7Zy5zdHJva2UoKX0KIC8vIHdhdGVyIG9wIGhldCBkZWsKIGlmKHc+MC4wMXx8d2Fybj4wKXtjb25zdCBhPU1hdGgubWluKC41LHcqLjUrd2FybiouMTUpLHNnPU1hdGguc2lnbih0aCl8fDE7Y29uc3QgZ3I9Zy5jcmVhdGVMaW5lYXJHcmFkaWVudChzZz4wP1c6MCwwLHNnPjA/VyouNTU6VyouNDUsMCk7Z3IuYWRkQ29sb3JTdG9wKDAsYHJnYmEoNDAsMTEwLDE3MCwke2F9KWApO2dyLmFkZENvbG9yU3RvcCgxLCdyZ2JhKDQwLDExMCwxNzAsMCknKTtnLmZpbGxTdHlsZT1ncjtnLmZpbGxSZWN0KDAseXYsVyxILXl2KX0KIGlmKHc+LjUpe2cuZmlsbFN0eWxlPWByZ2JhKDIwMCwwLDAsJHsody0uNSkqLjM1KiguNisuNCpNYXRoLnNpbihjbG9jayo4KSl9KWA7Zy5maWxsUmVjdCgwLDAsVyxIKX0KIGNvbnN0IHU9TWF0aC5taW4oVyxIKS8zOTAsc3U9TWF0aC5taW4oNDYqdSw1OCk7CiBkcmF3U2VjdGlvbigxMCsxLjU1KnN1LDEwKzEuNypzdSxzdSk7CiBnLnRleHRCYXNlbGluZT0ndG9wJztnLnRleHRBbGlnbj0ncmlnaHQnO2cuZmlsbFN0eWxlPScjZmZmJztnLmZvbnQ9YDcwMCAkezIyKnV9cHggc3lzdGVtLXVpYDtnLnNoYWRvd0NvbG9yPScjMDAwYSc7Zy5zaGFkb3dCbHVyPTQ7CiBnLmZpbGxUZXh0KGAke01hdGguZmxvb3IodCl9IHNgLFctMTIsMTIpO2cuZm9udD1gNjAwICR7MTIqdX1weCBzeXN0ZW0tdWlgO2cuZmlsbFRleHQoYGJlc3RlICR7TWF0aC5mbG9vcihiZXN0KX0gc2AsVy0xMiwxMisyNip1KTsKIGlmKHN0YXRlPT09J3BsYXknfHxzdGF0ZT09PSdzaW5rJyl7Zy5maWxsU3R5bGU9JyNmZmQzNGQnO2cuZmlsbFRleHQoYCske01hdGguZmxvb3IodC8xNSl9IG11bnQke01hdGguZmxvb3IodC8xNSk9PT0xPycnOidlbid9YCxXLTEyLDEyKzQ0KnUpO2cuZmlsbFN0eWxlPScjZmZmZmZmNjYnO2cuZmlsbFJlY3QoVy0xMi03MCp1LDEyKzYyKnUsNzAqdSw0KnUpO2cuZmlsbFN0eWxlPScjZmZkMzRkJztnLmZpbGxSZWN0KFctMTItNzAqdSwxMis2Mip1LDcwKnUqKCh0JTE1KS8xNSksNCp1KTtnLmZpbGxTdHlsZT0nI2ZmZid9CiBnLnRleHRBbGlnbj0nY2VudGVyJztnLmZvbnQ9YDcwMCAkezE1KnV9cHggc3lzdGVtLXVpYDsKIGlmKHc+LjAyJiZzdGF0ZT09PSdwbGF5Jyl7Zy5mb250PWA3MDAgJHsxOCp1fXB4IHN5c3RlbS11aWA7Zy5maWxsU3R5bGU9JyNmZmQxY2MnO2cuZmlsbFRleHQod2Fybj4wPydXYXRlciBzdHJvb210IGJpbm5lbiEnOidXYXRlciB3b3JkdCB3ZWdnZXBvbXB0JyxXLzIrKFc+NTIwPzA6MzQpLDEyKzM0KnUpfQogZy5zaGFkb3dCbHVyPTA7Cn0KLy8gLS0tLSBzcGVsYmVzdHVyaW5nIC0tLS0KY29uc3QgRU1CPXdpbmRvdy5wYXJlbnQhPT13aW5kb3c7aWYoRU1CKSQoJ3hiJykuY2xhc3NMaXN0LnJlbW92ZSgnaCcpOwpsZXQgcmVwb3J0ZWQ9ZmFsc2U7CmZ1bmN0aW9uIHJlcG9ydCgpe2lmKCFFTUJ8fHJlcG9ydGVkKXJldHVybjtyZXBvcnRlZD10cnVlO3BhcmVudC5wb3N0TWVzc2FnZSh7dmFzYUJvbnVzOnRydWUsc2VjczpNYXRoLmZsb29yKHQpfSwnKicpfQokKCd4YicpLm9uY2xpY2s9KCk9PntyZXBvcnQoKTtwYXJlbnQucG9zdE1lc3NhZ2Uoe3Zhc2FCb251c0Nsb3NlOnRydWV9LCcqJyl9OwpmdW5jdGlvbiBiZWdpbigpe3JlcG9ydGVkPWZhbHNlO3Jlc2V0KCk7c3RhdGU9J3BsYXknOyQoJ28nKS5jbGFzc0xpc3QuYWRkKCdoJyk7JCgnZScpLmNsYXNzTGlzdC5hZGQoJ2gnKTtsYXN0PXBlcmZvcm1hbmNlLm5vdygpfQpmdW5jdGlvbiBmaW5pc2god2h5KXtzdGF0ZT0nc2luayc7c2lua1Q9MDtsYXN0V2h5PXdoeTtzaW5rU2lkZT1NYXRoLnNpZ24odGgpfHwxfQokKCdnbycpLm9uY2xpY2s9YmVnaW47JCgnYWdhaW4nKS5vbmNsaWNrPWJlZ2luOwokKCdjdycpLmFkZEV2ZW50TGlzdGVuZXIoJ2lucHV0JyxlPT57dGFyZ2V0PWUudGFyZ2V0LnZhbHVlLzEwMH0pOwokKCdibCcpLmFkZEV2ZW50TGlzdGVuZXIoJ2lucHV0JyxlPT57YmFsPWUudGFyZ2V0LnZhbHVlLzEwMDskKCdidicpLnRleHRDb250ZW50PU1hdGgucm91bmQoYmFsKjEwMCkrJyUnfSk7CmFkZEV2ZW50TGlzdGVuZXIoJ2tleWRvd24nLGU9PntpZihlLmtleT09PSdBcnJvd0xlZnQnfHxlLmtleT09PSdhJylrZXlYPS0xO2lmKGUua2V5PT09J0Fycm93UmlnaHQnfHxlLmtleT09PSdkJylrZXlYPTE7aWYoZS5rZXk9PT0nQXJyb3dVcCd8fGUua2V5PT09J3cnKWtleUI9MTtpZihlLmtleT09PSdBcnJvd0Rvd24nfHxlLmtleT09PSdzJylrZXlCPS0xOwogaWYoZS5rZXk9PT0nRW50ZXInJiZzdGF0ZSE9PSdwbGF5JyliZWdpbigpfSk7CmFkZEV2ZW50TGlzdGVuZXIoJ2tleXVwJyxlPT57aWYoWydBcnJvd0xlZnQnLCdBcnJvd1JpZ2h0JywnYScsJ2QnXS5pbmNsdWRlcyhlLmtleSkpa2V5WD0wO2lmKFsnQXJyb3dVcCcsJ0Fycm93RG93bicsJ3cnLCdzJ10uaW5jbHVkZXMoZS5rZXkpKWtleUI9MH0pOwpsZXQgbGFzdD1wZXJmb3JtYW5jZS5ub3coKTsKZnVuY3Rpb24gZnJhbWUobm93KXsKIGNvbnN0IGR0PU1hdGgubWluKC4wNSwobm93LWxhc3QpLzEwMDApO2xhc3Q9bm93OwogaWYoa2V5WCl7Y29uc3Qgdj1NYXRoLm1heCgtMTAwLE1hdGgubWluKDEwMCwrJCgnY3cnKS52YWx1ZStrZXlYKmR0KjE0MCkpOyQoJ2N3JykudmFsdWU9djt0YXJnZXQ9di8xMDB9CiBpZihrZXlCKXtjb25zdCB2PU1hdGgubWF4KDAsTWF0aC5taW4oMTAwLCskKCdibCcpLnZhbHVlK2tleUIqZHQqNDApKTskKCdibCcpLnZhbHVlPXY7YmFsPXYvMTAwOyQoJ2J2JykudGV4dENvbnRlbnQ9TWF0aC5yb3VuZCh2KSsnJSd9CiBpZihzdGF0ZT09PSdwbGF5Jyl7CiAgcGhhc2UrPWR0Kk1hdGguYWJzKHZlbCkqMS4zOwogIGNvbnN0IG49TWF0aC5jZWlsKGR0Ly4wMSk7bGV0IHI9bnVsbDtmb3IobGV0IGk9MDtpPG4mJiFyO2krKylyPXBoeXNpY3MoZHQvbik7CiAgaWYocil7YmVzdD1NYXRoLm1heChiZXN0LHQpO2ZpbmlzaChyKX0KIH1lbHNlIGlmKHN0YXRlPT09J3NpbmsnKXsKICBzaW5rVCs9ZHQ7b20rPXNpbmtTaWRlKjEuMipkdDt0aCs9b20qZHQqLjY7dz1NYXRoLm1pbigxLjYsdytkdCouNSk7CiAgaWYoc2lua1Q+MS4zKXtzdGF0ZT0nb3Zlcic7JCgnZXQnKS50ZXh0Q29udGVudD1sYXN0V2h5OyQoJ2VtJykuaW5uZXJIVE1MPWBKZSBoaWVsZCBoZXQgc2NoaXAgPGI+JHtNYXRoLmZsb29yKHQpfSBzZWNvbmRlbjwvYj4gaW4gYmFsYW5zLjxicj5WZXJkaWVuZDogPGI+JHtNYXRoLmZsb29yKHQvMTUpfSBtdW50JHtNYXRoLmZsb29yKHQvMTUpPT09MT8nJzonZW4nfTwvYj4gKDEgcGVyIDE1IHMpPGJyPkJlc3RlOiAke01hdGguZmxvb3IoYmVzdCl9IHNgOyQoJ2UnKS5jbGFzc0xpc3QucmVtb3ZlKCdoJyk7cmVwb3J0KCl9CiB9CiBkcmF3KCk7cmVxdWVzdEFuaW1hdGlvbkZyYW1lKGZyYW1lKTsKfQpyZXNldCgpO3JlcXVlc3RBbmltYXRpb25GcmFtZShmcmFtZSk7Cjwvc2NyaXB0Pgo8L2JvZHk+CjwvaHRtbD4K';
+let bFrame=null;
+function openBonus(){if(bFrame)return;const f=document.createElement('iframe');f.title='Bonus: balans aan boord';
+ f.srcdoc=new TextDecoder().decode(Uint8Array.from(atob(BONUS_B64),c=>c.charCodeAt(0)));$('bw').appendChild(f);bFrame=f;$('bw').classList.remove('h')}
+function closeBonus(){if(!bFrame)return;bFrame.remove();bFrame=null;$('bw').classList.add('h')}
+tap($('bn'),openBonus);
+addEventListener('message',e=>{const d=e.data;if(!d||!bFrame||e.source!==bFrame.contentWindow)return;
+ if(d.vasaBonus){const n=Math.floor((+d.secs||0)/15);if(n>0){purse+=n;shop();beep(1320);$('msg').textContent=`Bonus: +${n} munt${n===1?'':'en'}!`}}
+ if(d.vasaBonusClose)closeBonus()});
+$('pv').onclick=()=>{full=!full;shop();if(V3)V3.render()};
+$('cl').onclick=()=>{$('pop').classList.remove('on');state=back2;last=performance.now()};
+shop();
+
+const VERSION='2026-12-23.1';
+(function(){
+ const um=$('updm'),ub=$('upd');um.textContent='Versie '+VERSION;
+ if('serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+ let busy=false;
+ async function check(){
+  if(busy)return;busy=true;ub.disabled=true;um.textContent='Controleren…';
+  try{
+   const ctl=new AbortController(),to=setTimeout(()=>ctl.abort(),8000);
+   const r=await fetch('version.json?t='+Date.now(),{cache:'no-store',signal:ctl.signal});clearTimeout(to);
+   if(!r.ok)throw 0;const j=await r.json();
+   if(j.version&&j.version!==VERSION){
+    um.textContent='Nieuwe versie '+j.version+' beschikbaar';
+    if(confirm('Nieuwe versie '+j.version+' beschikbaar (nu '+VERSION+').\nNu downloaden?')){
+     um.textContent='Downloaden…';
+     const c=await caches.open('vasa');
+     const files=j.files||['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
+     await Promise.all(files.map(f=>fetch(f+(f.includes('?')?'&':'?')+'t='+Date.now(),{cache:'reload'}).then(x=>{if(!x.ok)throw 0;return c.put(new Request(f),x)})));
+     um.textContent='Bijgewerkt, opnieuw laden…';setTimeout(()=>location.reload(),500);return;
+    }
+   }else um.textContent='Je hebt de nieuwste versie ('+VERSION+')';
+  }catch(e){um.textContent='Geen verbinding, offline spelen kan gewoon (versie '+VERSION+')'}
+  busy=false;ub.disabled=false;
+ }
+ ub.onclick=check;
+ if(navigator.onLine)setTimeout(()=>{fetch('version.json?t='+Date.now(),{cache:'no-store'}).then(r=>r.json()).then(j=>{if(j.version&&j.version!==VERSION)um.textContent='Nieuwe versie '+j.version+' beschikbaar, tik op Controleer op updates'}).catch(()=>{})},2500);
+})();
+</script>
+</body>
+</html>
