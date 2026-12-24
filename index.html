@@ -682,7 +682,7 @@ tap($('cl'),closeWerf);
 addEventListener('keydown',e=>{if(e.key==='Escape')closeWerf()});
 shop();
 
-const VERSION='2026-12-24.2';
+const VERSION='2026-12-24.3';
 (function(){
  const um=$('updm');um.textContent='Versie '+VERSION;
  if('serviceWorker' in navigator&&location.protocol.startsWith('http')){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
@@ -701,7 +701,7 @@ const VERSION='2026-12-24.2';
       const c=await caches.open('vasa');
       const files=j.files||['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
       await Promise.all(files.map(f=>fetch(f+(f.includes('?')?'&':'?')+'t='+Date.now(),{cache:'reload'}).then(x=>{if(!x.ok)throw 0;return c.put(new Request(f),x)})));
-      um.textContent='Bijgewerkt, opnieuw laden…';setTimeout(()=>location.reload(),500);return;
+      um.textContent='Bijgewerkt, opnieuw laden…';try{const rg=await navigator.serviceWorker.getRegistration();rg&&rg.update()}catch(e){}setTimeout(()=>location.reload(),500);return;
      }}
    }else um.textContent='Versie '+VERSION+' (actueel)';
   }catch(e){um.textContent='Versie '+VERSION+' (offline)'}
